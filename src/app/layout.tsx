@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import { Roboto } from "next/font/google";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import "./globals.css";
+import { SWRegister } from "@/components/pwa/sw-register";
+
+const roboto = Roboto({
+  variable: "--font-roboto",
+  subsets: ["latin", "vietnamese"],
+  weight: ["100", "300", "400", "500", "700", "900"],
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://dulich-kappa.vercel.app/"
+  ),
+  title: "Du Lịch - Lập Kế Hoạch Chuyến Đi",
+  description:
+    "Lập kế hoạch chuyến đi, sắp xếp lịch trình và khám phá điểm đến cùng Du Lịch.",
+  openGraph: {
+    title: "Du Lịch - Lập Kế Hoạch Chuyến Đi",
+    description:
+      "Lập kế hoạch chuyến đi, sắp xếp lịch trình và khám phá điểm đến cùng Du Lịch.",
+    siteName: "Du Lịch",
+    locale: "vi_VN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Du Lịch - Lập Kế Hoạch Chuyến Đi",
+    description:
+      "Lập kế hoạch chuyến đi, sắp xếp lịch trình và khám phá điểm đến cùng Du Lịch.",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="vi"
+      className={`${roboto.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-full flex flex-col"
+        style={{ fontFamily: "var(--font-roboto), sans-serif" }}
+        suppressHydrationWarning
+      >
+        <SWRegister />
+        <TooltipProvider>{children}</TooltipProvider>
+      </body>
+    </html>
+  );
+}
