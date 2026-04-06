@@ -10,7 +10,10 @@ import type {
   TripMember,
   Profile,
 } from "@/lib/types/database";
-import { computeSplitwiseSettlements } from "@/lib/utils/splitwise-settlements";
+import {
+  computeMemberNetBalances,
+  computeSplitwiseSettlements,
+} from "@/lib/utils/splitwise-settlements";
 
 function formatVND(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(Math.round(amount)) + " ₫";
@@ -41,6 +44,11 @@ export function BalanceSummary({
 }: BalanceSummaryProps) {
   const settlements = useMemo(
     () => computeSplitwiseSettlements(expenses, members),
+    [expenses, members]
+  );
+
+  const netRows = useMemo(
+    () => computeMemberNetBalances(expenses, members),
     [expenses, members]
   );
 
@@ -81,6 +89,39 @@ export function BalanceSummary({
       >
         THANH TOÁN
       </h2>
+
+      <details className="brutal-card border-2 border-black bg-amber-50/80 p-3 open:pb-3">
+        <summary className="cursor-pointer list-none font-black uppercase text-[10px] tracking-wide text-gray-800 sm:text-xs [&::-webkit-details-marker]:hidden">
+          <span className="underline decoration-2 underline-offset-2">
+            Số dư ròng từng người (trước khi gom)
+          </span>
+        </summary>
+        <ul className="mt-3 space-y-1.5 border-t-2 border-black/10 pt-3">
+          {netRows.map((row) => (
+            <li
+              key={row.userId}
+              className="flex items-center justify-between gap-2 text-xs font-bold sm:text-sm"
+            >
+              <span className="min-w-0 truncate">{row.profile.display_name}</span>
+              <span
+                className={cn(
+                  "shrink-0 font-black",
+                  row.balance > 0 ? "text-green-800" : "text-red-600"
+                )}
+              >
+                {row.balance > 0 ? "Được + " : "Cần trả "}
+                {formatVND(Math.abs(row.balance))}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[10px] font-bold leading-snug text-gray-700 sm:text-xs">
+          Phần dưới cộng từng bill đúng người chi, rồi <strong>bù trừ hai chiều từng cặp</strong> (vd.
+          Nam→Hisam và Hisam→Nam chỉ còn một dòng bằng phần chênh). Nút thanh toán đánh dấu xong
+          mọi phần chưa settle giữa hai người đó.
+        </p>
+      </details>
+
       {settlements.map((settlement, idx) => {
         const isPositive = settlement.amount > 0;
         return (

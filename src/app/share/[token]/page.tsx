@@ -187,8 +187,9 @@ export default async function SharedTripPage({
             <span className="text-xs font-bold text-gray-500">(Splitwise)</span>
           </div>
           <p className="mb-3 text-xs font-bold text-gray-600">
-            Gợi ý chuyển tiền để cân bằng — chỉ tính phần chia chưa đánh dấu đã thanh
-            toán.
+            Tính từ từng bill rồi <strong>bù trừ hai chiều trong từng cặp người</strong>; chỉ phần chia{" "}
+            <strong>chưa</strong> đánh dấu đã thanh toán. Không gộp nợ sang người thứ ba — chỉ trừ
+            nợ Nam↔Hisam với nhau, v.v.
           </p>
           {shareSettlements.length === 0 ? (
             <div className="border-2 border-dashed border-green-600 bg-green-50 p-5 text-center">
@@ -359,7 +360,7 @@ export default async function SharedTripPage({
                   key={expense.id}
                   className="flex items-center gap-3 border border-gray-200 bg-gray-50 px-3 py-1.5"
                 >
-                  <span className="min-w-1 flex-1 text-sm font-bold">{expense.title}</span>
+                  <span className="min-w-0 flex-1 text-sm font-bold">{expense.title}</span>
                   <span className="shrink-0 text-sm font-black">{formatVND(expense.amount)}</span>
                 </div>
               ))}

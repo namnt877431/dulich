@@ -7,12 +7,78 @@ import type {
 export type SplitwiseSettlement = {
   from: Profile;
   to: Profile;
+  /** auth.users id — người trả tiền (người nợ trong cặp này) */
+  fromUserId: string;
+  /** auth.users id — người nhận (người đã chi bill tương ứng) */
+  toUserId: string;
   amount: number;
+  /** Mọi expense_split (chưa settle) của cặp hai người (cả hai chiều), khi xác nhận thanh toán thì gỡ hết quan hệ giữa họ */
   splitIds: string[];
 };
 
+export type MemberNetBalance = {
+  userId: string;
+  profile: Profile;
+  /** >0: đang được nợ ròng; <0: đang nợ ròng */
+  balance: number;
+};
+
+const EPS = 0.5;
+
+const PAIR_SEP = "\0";
+
+function pairKey(debtorId: string, creditorId: string) {
+  return `${debtorId}${PAIR_SEP}${creditorId}`;
+}
+
+function parsePairKey(k: string): [string, string] {
+  const i = k.indexOf(PAIR_SEP);
+  if (i < 0) return ["", ""];
+  return [k.slice(0, i), k.slice(i + PAIR_SEP.length)];
+}
+
+function orderedPairForLookup(a: string, b: string): readonly [string, string] {
+  return a < b ? ([a, b] as const) : ([b, a] as const);
+}
+
 /**
- * Giống logic trong BalanceSummary: net balance từng người rồi gom nợ tối giản (debtor → creditor).
+ * Số dư ròng từng thành viên (chỉ phần chia chưa đánh dấu đã thanh toán).
+ */
+export function computeMemberNetBalances(
+  expenses: ExpenseWithSplits[],
+  members: (TripMember & { profiles: Profile })[]
+): MemberNetBalance[] {
+  const balances = new Map<string, number>();
+  for (const m of members) {
+    balances.set(m.user_id, 0);
+  }
+
+  for (const expense of expenses) {
+    const payerId = expense.payer_id;
+    for (const split of expense.expense_splits) {
+      if (split.is_settled) continue;
+      balances.set(
+        split.user_id,
+        (balances.get(split.user_id) ?? 0) - split.amount
+      );
+      balances.set(payerId, (balances.get(payerId) ?? 0) + split.amount);
+    }
+  }
+
+  return members
+    .map((m) => ({
+      userId: m.user_id,
+      profile: m.profiles,
+      balance: balances.get(m.user_id) ?? 0,
+    }))
+    .filter((row) => Math.abs(row.balance) > EPS)
+    .sort((a, b) => b.balance - a.balance);
+}
+
+/**
+ * Ai trả ai: cộng theo từng cặp hướng (người nợ → người đã trả bill), rồi
+ * **bù trừ hai chiều trong cùng một cặp người** (vd. Nam→Hisam và Hisam→Nam → một dòng ròng).
+ * Không gộp nợ qua người thứ ba.
  */
 export function computeSplitwiseSettlements(
   expenses: ExpenseWithSplits[],
@@ -23,77 +89,73 @@ export function computeSplitwiseSettlements(
     profileMap.set(m.user_id, m.profiles);
   }
 
-  const balances = new Map<string, number>();
-  for (const m of members) {
-    balances.set(m.user_id, 0);
-  }
-
-  const unsettledSplitsByDebtor = new Map<string, string[]>();
+  const pairMap = new Map<string, { amount: number; splitIds: string[] }>();
 
   for (const expense of expenses) {
     const payerId = expense.payer_id;
-    const currentPayerBalance = balances.get(payerId) ?? 0;
-
     for (const split of expense.expense_splits) {
       if (split.is_settled) continue;
+      /* Phần người trả tự gánh — không tạo quan hệ "trả cho" ai trong cặp nợ */
+      if (split.user_id === payerId) continue;
 
-      const currentOwer = balances.get(split.user_id) ?? 0;
-      balances.set(split.user_id, currentOwer - split.amount);
-      balances.set(
-        payerId,
-        (balances.get(payerId) ?? currentPayerBalance) + split.amount
-      );
-
-      if (split.user_id !== payerId) {
-        const existing = unsettledSplitsByDebtor.get(split.user_id) ?? [];
-        existing.push(split.id);
-        unsettledSplitsByDebtor.set(split.user_id, existing);
-      }
+      const k = pairKey(split.user_id, payerId);
+      const cur = pairMap.get(k) ?? { amount: 0, splitIds: [] };
+      cur.amount += split.amount;
+      cur.splitIds.push(split.id);
+      pairMap.set(k, cur);
     }
   }
 
-  const debtors: { userId: string; amount: number }[] = [];
-  const creditors: { userId: string; amount: number }[] = [];
-
-  for (const [userId, balance] of balances) {
-    if (balance < -0.5) {
-      debtors.push({ userId, amount: -balance });
-    } else if (balance > 0.5) {
-      creditors.push({ userId, amount: balance });
-    }
-  }
-
-  debtors.sort((a, b) => b.amount - a.amount);
-  creditors.sort((a, b) => b.amount - a.amount);
-
+  const undirectedSeen = new Set<string>();
   const result: SplitwiseSettlement[] = [];
-  let i = 0;
-  let j = 0;
 
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i];
-    const creditor = creditors[j];
-    const settleAmount = Math.min(debtor.amount, creditor.amount);
+  for (const k of pairMap.keys()) {
+    const [d, c] = parsePairKey(k);
+    if (!d || !c) continue;
+    const [x, y] = orderedPairForLookup(d, c);
+    const undirectedKey = pairKey(x, y);
+    if (undirectedSeen.has(undirectedKey)) continue;
+    undirectedSeen.add(undirectedKey);
 
-    if (settleAmount > 0.5) {
-      const fromProfile = profileMap.get(debtor.userId);
-      const toProfile = profileMap.get(creditor.userId);
-      if (fromProfile && toProfile) {
-        result.push({
-          from: fromProfile,
-          to: toProfile,
-          amount: settleAmount,
-          splitIds: unsettledSplitsByDebtor.get(debtor.userId) ?? [],
-        });
-      }
+    const xy = pairMap.get(pairKey(x, y));
+    const yx = pairMap.get(pairKey(y, x));
+    const amtXY = xy?.amount ?? 0;
+    const amtYX = yx?.amount ?? 0;
+    const idsXY = xy?.splitIds ?? [];
+    const idsYX = yx?.splitIds ?? [];
+    const net = amtXY - amtYX;
+
+    if (Math.abs(net) <= EPS) continue;
+
+    const allSplitIds = [...idsXY, ...idsYX];
+
+    if (net > EPS) {
+      const fromProfile = profileMap.get(x);
+      const toProfile = profileMap.get(y);
+      if (!fromProfile || !toProfile) continue;
+      result.push({
+        from: fromProfile,
+        to: toProfile,
+        fromUserId: x,
+        toUserId: y,
+        amount: net,
+        splitIds: allSplitIds,
+      });
+    } else {
+      const fromProfile = profileMap.get(y);
+      const toProfile = profileMap.get(x);
+      if (!fromProfile || !toProfile) continue;
+      result.push({
+        from: fromProfile,
+        to: toProfile,
+        fromUserId: y,
+        toUserId: x,
+        amount: -net,
+        splitIds: allSplitIds,
+      });
     }
-
-    debtor.amount -= settleAmount;
-    creditor.amount -= settleAmount;
-
-    if (debtor.amount < 0.5) i++;
-    if (creditor.amount < 0.5) j++;
   }
 
+  result.sort((a, b) => b.amount - a.amount);
   return result;
 }
