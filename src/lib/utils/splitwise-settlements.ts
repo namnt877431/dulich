@@ -16,6 +16,74 @@ export type SplitwiseSettlement = {
   splitIds: string[];
 };
 
+/** Chi tiết từng bill trong một khoản “ai trả ai” (sau bù trừ hai chiều). */
+export type SettlementBreakdownLine = {
+  splitId: string;
+  expenseId: string;
+  title: string;
+  amount: number;
+  /**
+   * true: fromUserId nợ toUserId (được cộng vào khoản phải trả);
+   * false: toUserId nợ fromUserId, dùng để bù trừ trong cặp.
+   */
+  isForward: boolean;
+};
+
+export function getSettlementBreakdown(
+  settlement: Pick<
+    SplitwiseSettlement,
+    "fromUserId" | "toUserId" | "splitIds"
+  >,
+  expenses: ExpenseWithSplits[]
+): SettlementBreakdownLine[] {
+  const splitIdToPair = new Map<
+    string,
+    { expense: ExpenseWithSplits; split: ExpenseWithSplits["expense_splits"][number]
+  }
+  >();
+  for (const expense of expenses) {
+    for (const split of expense.expense_splits) {
+      splitIdToPair.set(split.id, { expense, split });
+    }
+  }
+
+  const lines: SettlementBreakdownLine[] = [];
+  for (const sid of settlement.splitIds) {
+    const pair = splitIdToPair.get(sid);
+    if (!pair || pair.split.is_settled) continue;
+    const { expense, split } = pair;
+    const forward =
+      split.user_id === settlement.fromUserId &&
+      expense.payer_id === settlement.toUserId;
+    const reverse =
+      split.user_id === settlement.toUserId &&
+      expense.payer_id === settlement.fromUserId;
+    if (forward) {
+      lines.push({
+        splitId: split.id,
+        expenseId: expense.id,
+        title: expense.title,
+        amount: split.amount,
+        isForward: true,
+      });
+    } else if (reverse) {
+      lines.push({
+        splitId: split.id,
+        expenseId: expense.id,
+        title: expense.title,
+        amount: split.amount,
+        isForward: false,
+      });
+    }
+  }
+
+  lines.sort((a, b) => {
+    if (a.isForward !== b.isForward) return a.isForward ? -1 : 1;
+    return b.amount - a.amount;
+  });
+  return lines;
+}
+
 export type MemberNetBalance = {
   userId: string;
   profile: Profile;

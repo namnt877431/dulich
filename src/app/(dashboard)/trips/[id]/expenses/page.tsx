@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useCallback, use } from "react";
 import { DollarSign, CreditCard, Users } from "lucide-react";
+import { MemberMultiFilter } from "@/components/expenses/member-multi-filter";
 import { createClient } from "@/lib/supabase/client";
 import { useUser } from "@/lib/hooks/use-user";
 import { ExpenseCard } from "@/components/expenses/expense-card";
@@ -36,6 +37,7 @@ export default function ExpensesPage({
   const [expenseMode, setExpenseMode] = useState<ExpenseMode>("splitwise");
   const [commonFundInitial, setCommonFundInitial] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [payerFilterIds, setPayerFilterIds] = useState<string[]>([]);
 
   const fetchExpenses = useCallback(async () => {
     const { data, error } = await supabase
@@ -152,6 +154,12 @@ export default function ExpensesPage({
 
   const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
 
+  const expensesForList = useMemo(() => {
+    if (payerFilterIds.length === 0) return expenses;
+    const set = new Set(payerFilterIds);
+    return expenses.filter((e) => set.has(e.payer_id));
+  }, [expenses, payerFilterIds]);
+
   const myRole = members.find((m) => m.user_id === user?.id)?.role;
   const canEditFund = myRole === "owner" || myRole === "editor";
 
@@ -232,16 +240,34 @@ export default function ExpensesPage({
               "flex max-sm:flex-row max-sm:items-baseline max-sm:justify-between max-sm:gap-3"
           )}
         >
-          <h2 className="brutal-heading text-xl flex items-center gap-2">
-            <DollarSign className="size-5 shrink-0" strokeWidth={2.5} />
-            CHI PHÍ
-          </h2>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <h2 className="brutal-heading text-xl flex items-center gap-2">
+              <DollarSign className="size-5 shrink-0" strokeWidth={2.5} />
+              CHI PHÍ
+            </h2>
+            {members.length > 0 && expenses.length > 0 ? (
+              <MemberMultiFilter
+                members={members}
+                selectedUserIds={payerFilterIds}
+                onChange={setPayerFilterIds}
+                label="Người trả"
+              />
+            ) : null}
+          </div>
           {showBalanceBlock ? (
             <h2 className="brutal-heading text-lg leading-none sm:hidden">
               THANH TOÁN
             </h2>
           ) : null}
         </div>
+
+        {payerFilterIds.length > 0 && expensesForList.length === 0 ? (
+          <div className="brutal-card border-2 border-dashed border-gray-400 p-5 text-center">
+            <p className="text-sm font-bold text-gray-600">
+              Không có chi phí nào khớp bộ lọc người trả.
+            </p>
+          </div>
+        ) : null}
 
         {expenses.length === 0 ? (
           <div className="brutal-card p-8 text-center">
@@ -257,7 +283,7 @@ export default function ExpensesPage({
             </p>
           </div>
         ) : (
-          expenses.map((expense) => (
+          expensesForList.map((expense) => (
             <ExpenseCard
               key={expense.id}
               expense={expense}
