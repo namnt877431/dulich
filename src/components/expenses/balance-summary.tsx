@@ -80,6 +80,15 @@ export function BalanceSummary({
     onSettled?.();
   }
 
+  async function handleSettleLine(splitId: string) {
+    const supabase = createClient();
+    await supabase
+      .from("expense_splits")
+      .update({ is_settled: true })
+      .eq("id", splitId);
+    onSettled?.();
+  }
+
   if (settlements.length === 0) {
     return (
       <div className="brutal-card p-6 text-center">
@@ -145,8 +154,9 @@ export function BalanceSummary({
         </ul>
         <p className="mt-2 text-[10px] font-bold leading-snug text-gray-700 sm:text-xs">
           Phần dưới cộng từng bill đúng người chi, rồi <strong>bù trừ hai chiều từng cặp</strong> (vd.
-          Nam→Hisam và Hisam→Nam chỉ còn một dòng bằng phần chênh). Nút thanh toán đánh dấu xong
-          mọi phần chưa settle giữa hai người đó.
+          Nam→Hisam và Hisam→Nam chỉ còn một dòng bằng phần chênh). Mở <strong>Chi tiết từng bill</strong> để
+          <strong> thanh toán riêng từng khoản</strong> — bill đã trả bị gạch ngang, tổng còn lại tự trừ; nút
+          <strong> TRẢ HẾT</strong> đánh dấu xong toàn bộ giữa hai người.
         </p>
       </details>
 
@@ -167,6 +177,7 @@ export function BalanceSummary({
           settlement={settlement}
           expenses={expenses}
           onSettle={() => handleSettle(settlement)}
+          onSettleLine={handleSettleLine}
         />
       ))}
     </div>
@@ -177,16 +188,43 @@ function SettlementRow({
   settlement,
   expenses,
   onSettle,
+  onSettleLine,
 }: {
   settlement: SplitwiseSettlement;
   expenses: ExpenseWithSplits[];
   onSettle: () => void;
+  onSettleLine: (splitId: string) => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const lines = useMemo(
     () => getSettlementBreakdown(settlement, expenses),
     [settlement, expenses]
   );
+
+  // Đã trả (ròng theo chiều from→to): dùng để hiện "−... đã trả" cạnh tổng còn lại.
+  const deducted = useMemo(
+    () =>
+      lines.reduce(
+        (sum, l) =>
+          l.isSettled ? sum + (l.isForward ? l.amount : -l.amount) : sum,
+        0
+      ),
+    [lines]
+  );
+
+  async function settleLine(splitId: string) {
+    setPendingIds((prev) => new Set(prev).add(splitId));
+    try {
+      await onSettleLine(splitId);
+    } finally {
+      setPendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(splitId);
+        return next;
+      });
+    }
+  }
 
   const isPositive = settlement.amount > 0;
 
@@ -230,16 +268,23 @@ function SettlementRow({
         </div>
 
         <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
-          <span className="brutal-heading text-base text-red-600 sm:text-lg">
-            {formatVND(settlement.amount)}
-          </span>
+          <div className="flex flex-col items-end leading-none">
+            <span className="brutal-heading text-base text-red-600 sm:text-lg">
+              {formatVND(settlement.amount)}
+            </span>
+            {deducted > 0.5 && (
+              <span className="mt-0.5 text-[10px] font-black uppercase tracking-wide text-green-700">
+                −{formatVND(deducted)} đã trả
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onSettle}
             className="brutal-btn shrink-0 bg-green-300 px-2.5 py-1.5 text-xs border-2 sm:px-3"
           >
             <Check className="size-3.5 inline mr-1" strokeWidth={2.5} />
-            THANH TOÁN
+            TRẢ HẾT
           </button>
         </div>
       </div>
@@ -263,10 +308,15 @@ function SettlementRow({
               {lines.map((line) => (
                 <li
                   key={line.splitId}
-                  className="flex flex-wrap items-baseline justify-between gap-2 text-xs font-bold sm:text-sm"
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 text-xs font-bold sm:text-sm",
+                    line.isSettled && "opacity-60"
+                  )}
                 >
                   <span className="min-w-0 flex-1 text-gray-800">
-                    {line.title}
+                    <span className={cn(line.isSettled && "line-through")}>
+                      {line.title}
+                    </span>
                     <span className="mt-0.5 block text-[10px] font-black uppercase text-gray-500">
                       {line.isForward
                         ? `${settlement.from.display_name} → ${settlement.to.display_name}`
@@ -276,12 +326,32 @@ function SettlementRow({
                   <span
                     className={cn(
                       "shrink-0 font-black tabular-nums",
-                      line.isForward ? "text-red-600" : "text-green-800"
+                      line.isSettled
+                        ? "text-gray-500 line-through"
+                        : line.isForward
+                          ? "text-red-600"
+                          : "text-green-800"
                     )}
                   >
                     {line.isForward ? "" : "−"}
                     {formatVND(line.amount)}
                   </span>
+                  {line.isSettled ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 border-2 border-green-700 bg-green-100 px-2 py-1 text-[10px] font-black uppercase text-green-800">
+                      <Check className="size-3" strokeWidth={3} />
+                      Đã trả
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void settleLine(line.splitId)}
+                      disabled={pendingIds.has(line.splitId)}
+                      className="brutal-btn shrink-0 border-2 bg-green-300 px-2 py-1 text-[10px] font-black uppercase disabled:opacity-50"
+                    >
+                      <Check className="mr-1 inline size-3" strokeWidth={3} />
+                      {pendingIds.has(line.splitId) ? "…" : "Thanh toán"}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

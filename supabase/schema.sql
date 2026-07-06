@@ -137,7 +137,7 @@ create policy "Users can insert their own profile"
 -- Trips
 create policy "Trip members can view trips"
   on public.trips for select to authenticated
-  using (public.is_trip_member(id, auth.uid()));
+  using (public.is_trip_member(id, auth.uid()) or created_by = auth.uid());
 
 create policy "Authenticated users can create trips"
   on public.trips for insert to authenticated

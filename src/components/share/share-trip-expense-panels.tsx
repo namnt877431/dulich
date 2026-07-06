@@ -178,10 +178,15 @@ function ShareSettlementRow({
               {lines.map((line) => (
                 <li
                   key={line.splitId}
-                  className="flex flex-wrap items-baseline justify-between gap-2 text-xs font-bold sm:text-sm"
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 text-xs font-bold sm:text-sm",
+                    line.isSettled && "opacity-60"
+                  )}
                 >
                   <span className="min-w-0 flex-1 text-gray-800">
-                    {line.title}
+                    <span className={cn(line.isSettled && "line-through")}>
+                      {line.title}
+                    </span>
                     <span className="mt-0.5 block text-[10px] font-black uppercase text-gray-500">
                       {line.isForward
                         ? `${settlement.from.display_name} → ${settlement.to.display_name}`
@@ -191,12 +196,21 @@ function ShareSettlementRow({
                   <span
                     className={cn(
                       "shrink-0 font-black tabular-nums",
-                      line.isForward ? "text-red-600" : "text-green-800"
+                      line.isSettled
+                        ? "text-gray-500 line-through"
+                        : line.isForward
+                          ? "text-red-600"
+                          : "text-green-800"
                     )}
                   >
                     {line.isForward ? "" : "−"}
                     {formatVND(line.amount)}
                   </span>
+                  {line.isSettled ? (
+                    <span className="shrink-0 border-2 border-green-700 bg-green-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-green-800">
+                      Đã trả
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

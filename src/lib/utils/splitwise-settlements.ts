@@ -27,57 +27,42 @@ export type SettlementBreakdownLine = {
    * false: toUserId nợ fromUserId, dùng để bù trừ trong cặp.
    */
   isForward: boolean;
+  /** Đã đánh dấu thanh toán (giữ hiển thị, gạch ngang). */
+  isSettled: boolean;
 };
 
+/**
+ * Liệt kê MỌI bill giữa hai người của cặp (cả hai chiều, cả đã settle lẫn chưa),
+ * để hiển thị chi tiết + cho phép thanh toán riêng từng bill.
+ */
 export function getSettlementBreakdown(
-  settlement: Pick<
-    SplitwiseSettlement,
-    "fromUserId" | "toUserId" | "splitIds"
-  >,
+  settlement: Pick<SplitwiseSettlement, "fromUserId" | "toUserId">,
   expenses: ExpenseWithSplits[]
 ): SettlementBreakdownLine[] {
-  const splitIdToPair = new Map<
-    string,
-    { expense: ExpenseWithSplits; split: ExpenseWithSplits["expense_splits"][number]
-  }
-  >();
+  const lines: SettlementBreakdownLine[] = [];
   for (const expense of expenses) {
     for (const split of expense.expense_splits) {
-      splitIdToPair.set(split.id, { expense, split });
-    }
-  }
-
-  const lines: SettlementBreakdownLine[] = [];
-  for (const sid of settlement.splitIds) {
-    const pair = splitIdToPair.get(sid);
-    if (!pair || pair.split.is_settled) continue;
-    const { expense, split } = pair;
-    const forward =
-      split.user_id === settlement.fromUserId &&
-      expense.payer_id === settlement.toUserId;
-    const reverse =
-      split.user_id === settlement.toUserId &&
-      expense.payer_id === settlement.fromUserId;
-    if (forward) {
+      const forward =
+        split.user_id === settlement.fromUserId &&
+        expense.payer_id === settlement.toUserId;
+      const reverse =
+        split.user_id === settlement.toUserId &&
+        expense.payer_id === settlement.fromUserId;
+      if (!forward && !reverse) continue;
       lines.push({
         splitId: split.id,
         expenseId: expense.id,
         title: expense.title,
         amount: split.amount,
-        isForward: true,
-      });
-    } else if (reverse) {
-      lines.push({
-        splitId: split.id,
-        expenseId: expense.id,
-        title: expense.title,
-        amount: split.amount,
-        isForward: false,
+        isForward: forward,
+        isSettled: split.is_settled,
       });
     }
   }
 
   lines.sort((a, b) => {
+    // Chưa trả lên trên, rồi tới đã trả (gạch ngang) ở dưới.
+    if (a.isSettled !== b.isSettled) return a.isSettled ? 1 : -1;
     if (a.isForward !== b.isForward) return a.isForward ? -1 : 1;
     return b.amount - a.amount;
   });
