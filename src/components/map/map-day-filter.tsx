@@ -18,7 +18,7 @@ export function MapDayFilter({ days, activeDays, onToggle }: MapDayFilterProps) 
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[10px] font-black uppercase text-gray-500">
+      <span className="text-[10px] font-bold text-gray-500">
         Ngày
       </span>
       <div className="flex flex-wrap gap-2">
@@ -30,13 +30,13 @@ export function MapDayFilter({ days, activeDays, onToggle }: MapDayFilterProps) 
               type="button"
               onClick={() => onToggle(day)}
               className={cn(
-                "brutal-badge cursor-pointer select-none transition-all duration-100 text-black text-xs",
+                "brutal-badge cursor-pointer select-none transition-all duration-100 text-[#0F2A33] text-xs",
                 active
-                  ? "bg-[#FACC15] brutal-shadow-sm"
-                  : "opacity-40 translate-x-[2px] translate-y-[2px] shadow-none bg-gray-200"
+                  ? "bg-[#FDE68A]/70 brutal-shadow-sm"
+                  : "opacity-40 translate-x-[2px] translate-y-[2px] shadow-none bg-white/60"
               )}
             >
-              NGÀY {day}
+              Ngày {day}
               <span className="ml-1 font-mono text-[10px]">({count})</span>
             </button>
           );

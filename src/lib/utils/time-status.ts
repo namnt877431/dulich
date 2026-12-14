@@ -1,15 +1,15 @@
 export type TimeStatus = "upcoming" | "active" | "past";
 
 const CATEGORY_COLORS: Record<string, string> = {
-  transport: "#60A5FA",
-  accommodation: "#FB923C",
-  activity: "#A3E635",
-  food: "#F472B6",
-  other: "#FACC15",
+  transport: "#38BDF8",
+  accommodation: "#FDBA74",
+  activity: "#2DD4BF",
+  food: "#FDA4AF",
+  other: "#FDE68A",
 };
 
 const STATUS_COLORS: Record<TimeStatus, string> = {
-  upcoming: "#60A5FA",
+  upcoming: "#38BDF8",
   active: "#FB923C",
   past: "#9CA3AF",
 };

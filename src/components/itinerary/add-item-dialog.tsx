@@ -20,7 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { itineraryItemSchema } from "@/lib/validations";
-import { createClient } from "@/lib/supabase/client";
+import {
+  createItineraryItemAction,
+  updateItineraryItemAction,
+} from "@/app/actions/itinerary";
 import type { ItineraryItem } from "@/lib/types/database";
 import {
   isGoogleMapsRelatedUrl,
@@ -30,10 +33,10 @@ import {
 import { LocationPickerMap } from "@/components/map/location-picker-map";
 
 const CATEGORIES = [
-  { value: "activity", label: "Hoạt động", color: "bg-[#A3E635]" },
-  { value: "transport", label: "Di chuyển", color: "bg-[#60A5FA]" },
-  { value: "accommodation", label: "Chỗ ở", color: "bg-[#FB923C]" },
-  { value: "food", label: "Ẩm thực", color: "bg-[#F472B6]" },
+  { value: "activity", label: "Hoạt động", color: "bg-[#5EEAD4]/70" },
+  { value: "transport", label: "Di chuyển", color: "bg-[#7DD3FC]/70" },
+  { value: "accommodation", label: "Chỗ ở", color: "bg-[#FDBA74]/70" },
+  { value: "food", label: "Ẩm thực", color: "bg-[#F9A8D4]/70" },
   { value: "other", label: "Khác", color: "bg-gray-300" },
 ] as const;
 
@@ -181,7 +184,7 @@ export function AddItemDialog({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ url: normalizedUrl, mode: "strictFast" }),
-            signal: AbortSignal.timeout(3_500),
+            signal: AbortSignal.timeout(7_000),
           });
           const data = (await res.json()) as {
             ok?: boolean;
@@ -216,7 +219,7 @@ export function AddItemDialog({
               ...prev,
               google_maps_url:
                 data.reason === "timeout"
-                  ? "Hết thời gian đọc link Google (3s). Chọn điểm trên bản đồ bên dưới hoặc thử link khác."
+                  ? "Hết thời gian đọc link Google. Chọn điểm trên bản đồ bên dưới hoặc thử link khác."
                   : "Link Google không có tọa độ tách được trực tiếp (không đoán). Chọn điểm trên bản đồ bên dưới.",
             }));
             setSaving(false);
@@ -266,33 +269,15 @@ export function AddItemDialog({
       return;
     }
 
-    const supabase = createClient();
+    const { error } =
+      isEdit && editItem
+        ? await updateItineraryItemAction(editItem.id, result.data)
+        : await createItineraryItemAction(tripId, result.data);
 
-    if (isEdit && editItem) {
-      const { error } = await supabase
-        .from("itinerary_items")
-        .update({
-          ...result.data,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", editItem.id);
-
-      if (error) {
-        setErrors({ title: error.message });
-        setSaving(false);
-        return;
-      }
-    } else {
-      const { error } = await supabase.from("itinerary_items").insert({
-        ...result.data,
-        trip_id: tripId,
-      });
-
-      if (error) {
-        setErrors({ title: error.message });
-        setSaving(false);
-        return;
-      }
+    if (error) {
+      setErrors({ title: error.message });
+      setSaving(false);
+      return;
     }
 
     setSaving(false);
@@ -308,10 +293,10 @@ export function AddItemDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="min-w-0 max-h-[90vh] overflow-y-auto overflow-x-hidden border-[3px] border-black brutal-shadow-lg bg-white sm:max-w-lg rounded-none">
+      <DialogContent className="min-w-0 max-h-[90vh] overflow-y-auto overflow-x-hidden border border-white/70 brutal-shadow-lg bg-white/70 sm:max-w-lg rounded-xl">
         <DialogHeader>
           <DialogTitle className="brutal-heading text-xl">
-            {isEdit ? "SỬA MỤC" : "THÊM MỤC"}
+            {isEdit ? "Sửa mục" : "Thêm mục"}
           </DialogTitle>
           <DialogDescription>
             {isEdit
@@ -325,7 +310,7 @@ export function AddItemDialog({
           className="flex min-w-0 flex-col gap-3"
         >
           <div>
-            <Label className="font-black uppercase text-xs">Tiêu đề *</Label>
+            <Label className="font-bold text-xs">Tiêu đề *</Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -340,7 +325,7 @@ export function AddItemDialog({
           </div>
 
           <div>
-            <Label className="font-black uppercase text-xs">
+            <Label className="font-bold text-xs">
               Tên địa điểm
             </Label>
             <Input
@@ -352,7 +337,7 @@ export function AddItemDialog({
           </div>
 
           <div>
-            <Label className="font-black uppercase text-xs">Danh mục *</Label>
+            <Label className="font-bold text-xs">Danh mục *</Label>
             <Select
               value={category}
               onValueChange={(val) =>
@@ -365,12 +350,12 @@ export function AddItemDialog({
                     "Chọn danh mục"}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="border-2 border-black bg-white">
+              <SelectContent className="border border-white/70 bg-white/70 rounded-lg">
                 {CATEGORIES.map((cat) => (
                   <SelectItem key={cat.value} value={cat.value}>
                     <span className="flex items-center gap-2">
                       <span
-                        className={`inline-block w-3 h-3 border border-black ${cat.color}`}
+                        className={`inline-block w-3 h-3 border border-white/70 ${cat.color}`}
                       />
                       {cat.label}
                     </span>
@@ -381,46 +366,46 @@ export function AddItemDialog({
           </div>
 
           <div>
-            <Label className="font-black uppercase text-xs flex items-center gap-1.5">
+            <Label className="font-bold text-xs flex items-center gap-1.5">
               <Clock size={12} strokeWidth={2.5} />
               Khoảng thời gian đi
             </Label>
             <div
-              className="mt-1 flex min-h-11 items-stretch overflow-hidden rounded-none border-2 border-black bg-white shadow-[2px_2px_0_0_#000] transition-[transform,box-shadow] duration-100 focus-within:translate-x-0.5 focus-within:translate-y-0.5 focus-within:shadow-none"
+              className="mt-1 flex min-h-11 items-stretch overflow-hidden rounded-xl border border-white/70 bg-white/70 transition-[transform,box-shadow] duration-100 focus-within:translate-x-0.5 focus-within:translate-y-0.5 focus-within:shadow-none"
               role="group"
               aria-label="Khoảng thời gian đi"
             >
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2 py-1.5 sm:px-3">
-                <span className="text-[9px] font-black uppercase leading-none text-neutral-500">
+                <span className="text-[9px] font-bold leading-none text-neutral-500">
                   Bắt đầu
                 </span>
                 <input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-sm font-black text-black outline-none focus-visible:ring-0"
+                  className="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-sm font-bold text-[#0F2A33] outline-none focus-visible:ring-0"
                 />
               </div>
               <div
-                className="w-0 shrink-0 self-stretch border-l-2 border-black"
+                className="w-0 shrink-0 self-stretch border-l border-white/70"
                 aria-hidden
               />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2 py-1.5 sm:px-3">
-                <span className="text-[9px] font-black uppercase leading-none text-neutral-500">
+                <span className="text-[9px] font-bold leading-none text-neutral-500">
                   Kết thúc
                 </span>
                 <input
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-sm font-black text-black outline-none focus-visible:ring-0"
+                  className="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-sm font-bold text-[#0F2A33] outline-none focus-visible:ring-0"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <Label className="font-black uppercase text-xs flex items-center gap-1.5">
+            <Label className="font-bold text-xs flex items-center gap-1.5">
               <MapPin size={12} strokeWidth={2.5} />
               Link Google Maps (tuỳ chọn)
             </Label>
@@ -450,10 +435,10 @@ export function AddItemDialog({
                     }));
                   }
                 }}
-                className="brutal-btn px-3 py-1.5 text-xs flex items-center gap-1 border-2 bg-[#60A5FA] text-black"
+                className="brutal-btn px-3 py-1.5 text-xs flex items-center gap-1 border bg-[#7DD3FC]/70 text-[#0F2A33] rounded-lg"
               >
                 <ClipboardPaste size={14} strokeWidth={2.5} />
-                DÁN LINK
+                Dán link
               </button>
             </div>
             {errors.google_maps_url && (
@@ -465,7 +450,7 @@ export function AddItemDialog({
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="font-black uppercase text-xs flex items-center gap-1.5">
+              <Label className="font-bold text-xs flex items-center gap-1.5">
                 <MapPin size={12} strokeWidth={2.5} />
                 Chọn vị trí
               </Label>
@@ -476,7 +461,7 @@ export function AddItemDialog({
                     setPickedLat(null);
                     setPickedLng(null);
                   }}
-                  className="text-[10px] font-black uppercase underline decoration-2 underline-offset-2"
+                  className="text-[10px] font-bold underline decoration-2 underline-offset-2"
                 >
                   Bỏ điểm đã chọn
                 </button>
@@ -504,7 +489,7 @@ export function AddItemDialog({
           </div>
 
           <div>
-            <Label className="font-black uppercase text-xs">Mô tả</Label>
+            <Label className="font-bold text-xs">Mô tả</Label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -518,7 +503,7 @@ export function AddItemDialog({
             disabled={saving}
             className="brutal-btn-lime w-full py-2.5 mt-2 text-sm disabled:opacity-50"
           >
-            {saving ? "ĐANG LƯU..." : "LƯU"}
+            {saving ? "Đang lưu..." : "Lưu"}
           </button>
         </form>
       </DialogContent>

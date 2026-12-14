@@ -21,9 +21,26 @@ export function isLikelyLatLngPair(text: string): boolean {
   );
 }
 
+const MAPS_URL_IN_TEXT_REGEX =
+  /(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.|maps\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)[^\s<>"']*/i;
+
+/**
+ * App điện thoại hay chia sẻ cả đoạn "Tên quán\nĐịa chỉ\nhttps://maps.app.goo.gl/…"
+ * → tách riêng URL Google Maps. Trả null nếu không có.
+ */
+export function extractGoogleMapsUrlFromText(raw: string): string | null {
+  const m = raw.match(MAPS_URL_IN_TEXT_REGEX);
+  if (!m) return null;
+  return m[0].replace(/[).,;!?]+$/, "");
+}
+
 export function normalizeGoogleMapsInput(raw: string): string {
-  const t = raw.trim();
+  let t = raw.trim();
   if (!t) return t;
+  if (/\s/.test(t)) {
+    const found = extractGoogleMapsUrlFromText(t);
+    if (found) t = found;
+  }
   if (!/^https?:\/\//i.test(t)) return `https://${t}`;
   return t;
 }

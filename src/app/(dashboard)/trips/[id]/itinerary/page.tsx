@@ -13,7 +13,14 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { CalendarPlus, Loader2, Navigation, CheckCircle2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import {
+  deleteItineraryItemAction,
+  listItineraryAction,
+  moveItineraryItemToDayAction,
+  reorderItineraryDayAction,
+} from "@/app/actions/itinerary";
+import { getTripAction } from "@/app/actions/trips";
+import { useTripEvents } from "@/lib/hooks/use-trip-events";
 import type { ItineraryItem } from "@/lib/types/database";
 import { getItemTimeStatus } from "@/lib/utils/time-status";
 import { ItineraryDay } from "@/components/itinerary/itinerary-day";
@@ -38,21 +45,10 @@ export default function ItineraryPage() {
   const [routeMap, setRouteMap] = useState<RouteMap>({});
   const routeFetchIdRef = useRef(0);
 
-  const supabase = useMemo(() => createClient(), []);
-
   const fetchItems = useCallback(async () => {
     const [itemsRes, tripRes] = await Promise.all([
-      supabase
-        .from("itinerary_items")
-        .select("*")
-        .eq("trip_id", tripId)
-        .order("day_number", { ascending: true })
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("trips")
-        .select("name, start_date, end_date")
-        .eq("id", tripId)
-        .single(),
+      listItineraryAction(tripId),
+      getTripAction(tripId),
     ]);
 
     if (!itemsRes.error && itemsRes.data) {
@@ -64,33 +60,15 @@ export default function ItineraryPage() {
       setTripEndDate(tripRes.data.end_date);
     }
     setLoading(false);
-  }, [tripId, supabase]);
+  }, [tripId]);
 
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`itinerary-${tripId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "itinerary_items",
-          filter: `trip_id=eq.${tripId}`,
-        },
-        () => {
-          fetchItems();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [tripId, supabase, fetchItems]);
+  useTripEvents(tripId, ["itinerary", "trip"], () => {
+    void fetchItems();
+  });
 
   const sortedAllItems = useMemo(
     () =>
@@ -231,16 +209,11 @@ export default function ItineraryPage() {
       });
       setItems(updatedItems);
 
-      const updates = reordered.map((item, idx) => ({
-        id: item.id,
-        trip_id: item.trip_id,
-        day_number: item.day_number,
-        sort_order: idx,
-        title: item.title,
-        category: item.category,
-      }));
-
-      await supabase.from("itinerary_items").upsert(updates);
+      const { error } = await reorderItineraryDayAction(
+        tripId,
+        reordered.map((item) => item.id)
+      );
+      if (error) void fetchItems();
     } else {
       const updatedItems = items.map((item) => {
         if (item.id === activeId) {
@@ -250,10 +223,8 @@ export default function ItineraryPage() {
       });
       setItems(updatedItems);
 
-      await supabase
-        .from("itinerary_items")
-        .update({ day_number: overDay })
-        .eq("id", activeId);
+      const { error } = await moveItineraryItemToDayAction(activeId, overDay);
+      if (error) void fetchItems();
     }
   }
 
@@ -271,7 +242,11 @@ export default function ItineraryPage() {
 
   async function handleDeleteItem(id: string) {
     setItems((prev) => prev.filter((i) => i.id !== id));
-    await supabase.from("itinerary_items").delete().eq("id", id);
+    const { error } = await deleteItineraryItemAction(id);
+    if (error) {
+      window.alert(error.message);
+      void fetchItems();
+    }
   }
 
   function handleAddDay() {
@@ -310,7 +285,7 @@ export default function ItineraryPage() {
   return (
     <div className="mx-auto max-w-3xl px-2 py-8">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <h1 className="brutal-heading text-2xl sm:text-3xl">LỊCH TRÌNH</h1>
+        <h1 className="brutal-heading text-2xl sm:text-3xl">Lịch trình</h1>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:justify-end">
           <PocketGuideExport
             tripName={tripName}
@@ -320,11 +295,11 @@ export default function ItineraryPage() {
           />
           {totalRouteDistance > 0 && (
             <div className="flex items-center gap-3">
-              <div className="brutal-badge bg-white text-black text-xs">
+              <div className="brutal-badge bg-white/70 text-[#0F2A33] text-xs">
                 <Navigation size={11} strokeWidth={2.5} className="mr-1" />
                 {routesLoading ? "..." : formatDistance(totalRouteDistance)}
               </div>
-              <div className="brutal-badge bg-white text-black text-xs">
+              <div className="brutal-badge bg-white/70 text-[#0F2A33] text-xs">
                 {routesLoading ? "..." : formatDuration(totalRouteDuration)}
               </div>
             </div>
@@ -337,18 +312,18 @@ export default function ItineraryPage() {
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={16} strokeWidth={2.5} className="text-gray-500" />
-              <span className="text-xs font-black uppercase text-gray-500">
+              <span className="text-xs font-bold text-gray-500">
                 Tiến độ chuyến đi
               </span>
             </div>
-            <span className="text-sm font-black">
+            <span className="text-sm font-bold">
               {pastCount}/{items.length} hoạt động
               <span className="ml-1.5 text-xs font-bold text-gray-400">({progressPercent}%)</span>
             </span>
           </div>
-          <div className="h-3 w-full border-2 border-black bg-gray-100 overflow-hidden">
+          <div className="h-3 w-full border border-white/70 bg-gray-100 overflow-hidden rounded-lg">
             <div
-              className="h-full bg-[#A3E635] transition-all duration-500"
+              className="h-full bg-[#5EEAD4]/70 transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -397,7 +372,7 @@ export default function ItineraryPage() {
         className="brutal-btn-blue w-full py-3 mt-6 flex items-center justify-center gap-2 text-sm"
       >
         <CalendarPlus size={18} strokeWidth={2.5} />
-        THÊM NGÀY
+        Thêm ngày
       </button>
 
       <AddItemDialog

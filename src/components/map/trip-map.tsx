@@ -17,10 +17,10 @@ const TripMapDynamic = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[600px] items-center justify-center border-[3px] border-black bg-white brutal-shadow">
+      <div className="flex h-[600px] items-center justify-center border border-white/70 bg-white/70 brutal-shadow rounded-lg">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin border-[3px] border-black border-t-lime-400" />
-          <span className="font-black uppercase tracking-wide text-sm">
+          <div className="h-10 w-10 animate-spin border border-white/70 border-t-lime-400 rounded-lg" />
+          <span className="font-bold text-sm">
             Đang tải bản đồ...
           </span>
         </div>

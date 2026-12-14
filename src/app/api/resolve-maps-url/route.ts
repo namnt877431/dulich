@@ -7,6 +7,7 @@ import {
   normalizeGoogleMapsInput,
   parseGoogleMapsUrl,
 } from "@/lib/utils/google-maps";
+import { vietmapApiKey, vietmapGeocodeText } from "@/lib/services/vietmap";
 
 const GOOGLE_PAGE_FETCH_MS = 20_000;
 const NOMINATIM_FETCH_MS = 8_000;
@@ -16,8 +17,8 @@ const GEOCODE_MAX_TRIES_NOMINATIM_BRIDGE = 12;
 const NOMINATIM_LOW_IMPORTANCE_THRESHOLD = 0.5;
 /** HTML đôi khi nhúng sai điểm; tin Nominatim từ q= nếu lệch xa (km). */
 const GEOCODE_HTML_RECONCILE_KM = 35;
-/** Chỉ tọa độ lấy trực tiếp từ URL/HTML — không Nominatim (đoán). */
-const STRICT_FAST_TOTAL_MS = 3_000;
+/** Tọa độ từ URL/HTML hoặc Vietmap (theo q=) — không Nominatim (đoán). */
+const STRICT_FAST_TOTAL_MS = 6_000;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -168,7 +169,7 @@ type StrictFastOk = {
   longitude: string;
   placeName: string | null;
   resolvedUrl: string;
-  source: "url" | "html";
+  source: "url" | "html" | "vietmap";
 };
 
 type StrictFastFail = {
@@ -222,6 +223,35 @@ async function resolveStrictFast(
         resolvedUrl,
         source: "url",
       };
+    }
+
+    // Link share từ app điện thoại: chỉ có q= (tên + địa chỉ) + ftid, không tọa độ.
+    // Tọa độ nhúng trong HTML khi đó là vị trí theo IP của server → không dùng.
+    const textQ = extractTextSearchQueryFromMapsUrl(resolvedUrl);
+    if (textQ) {
+      if (vietmapApiKey()) {
+        const candidates = [
+          textQ,
+          ...nominatimWaterfallQueryCandidates(resolvedUrl, null).filter(
+            (c) => c !== textQ
+          ),
+        ].slice(0, 2);
+        for (const cand of candidates) {
+          if (signal.aborted) return { ok: false, reason: "aborted" };
+          const vm = await vietmapGeocodeText(cand, { signal });
+          if (vm) {
+            return {
+              ok: true,
+              latitude: String(vm.lat),
+              longitude: String(vm.lng),
+              placeName: textQ.split(",")[0]?.trim() || vm.name || null,
+              resolvedUrl,
+              source: "vietmap",
+            };
+          }
+        }
+      }
+      return { ok: false, resolvedUrl, reason: "no_direct_coords" };
     }
 
     const fetchStartUrl = isShortMapsLink(url) ? url : resolvedUrl;

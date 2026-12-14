@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { createClient } from "@/lib/supabase/client";
+import { createExpenseAction } from "@/app/actions/expenses";
 import { expenseSchema } from "@/lib/validations";
 import type { ExpenseMode, Profile, TripMember } from "@/lib/types/database";
 
@@ -161,53 +161,39 @@ export function AddExpenseDialog({
     setLoading(true);
 
     try {
-      const supabase = createClient();
       const parsedAmount = parseAmountInput(amount, currency);
       const splitMemberIds = isCommonFund
         ? members.map((m) => m.user_id)
         : Array.from(selectedMembers);
-      const perPerson = parsedAmount / splitMemberIds.length;
       const effectivePayerId = isCommonFund
         ? currentUserId && members.some((m) => m.user_id === currentUserId)
           ? currentUserId
           : members[0]!.user_id
         : payerId;
 
-      const { data: expense, error: expenseError } = await supabase
-        .from("expenses")
-        .insert({
-          trip_id: tripId,
-          title: parsed.data.title,
-          amount: parsedAmount,
-          currency,
-          payer_id: effectivePayerId,
-          category: parsed.data.category,
-          notes: parsed.data.notes ?? null,
-        })
-        .select("id")
-        .single();
+      const { error: expenseError } = await createExpenseAction(tripId, {
+        title: parsed.data.title,
+        amount: parsedAmount,
+        currency,
+        payerId: effectivePayerId,
+        category: parsed.data.category,
+        notes: parsed.data.notes ?? null,
+        splitUserIds: splitMemberIds,
+      });
 
-      if (expenseError) throw expenseError;
-
-      const splits = splitMemberIds.map((userId) => ({
-        expense_id: expense.id,
-        user_id: userId,
-        amount: perPerson,
-        is_settled: false,
-      }));
-
-      const { error: splitError } = await supabase
-        .from("expense_splits")
-        .insert(splits);
-
-      if (splitError) throw splitError;
+      if (expenseError) throw new Error(expenseError.message);
 
       resetForm();
       setOpen(false);
       onAdded?.();
     } catch (err) {
       console.error("Failed to add expense:", err);
-      setErrors({ form: "Thêm chi phí thất bại. Vui lòng thử lại." });
+      setErrors({
+        form:
+          err instanceof Error && err.message
+            ? err.message
+            : "Thêm chi phí thất bại. Vui lòng thử lại.",
+      });
     } finally {
       setLoading(false);
     }
@@ -217,13 +203,13 @@ export function AddExpenseDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger nativeButton={false} render={<div />}>{children}</DialogTrigger>
       <DialogContent
-        className="brutal-card border-[3px] border-black rounded-none sm:max-w-md p-0 overflow-y-auto max-h-[90vh]"
+        className="brutal-card border border-white/70 rounded-xl sm:max-w-md p-0 overflow-y-auto max-h-[90vh]"
         showCloseButton
       >
         <DialogHeader className="p-3 pb-0 sm:p-4 sm:pb-0">
           <DialogTitle className="brutal-heading text-xl flex items-center gap-2">
             <DollarSign className="size-5" strokeWidth={2.5} />
-            THÊM CHI PHÍ
+            Thêm chi phí
           </DialogTitle>
         </DialogHeader>
 
@@ -235,8 +221,8 @@ export function AddExpenseDialog({
           )}
 
           {isCommonFund && (
-            <div className="border-[3px] border-black bg-[#60A5FA]/20 p-3 brutal-shadow-sm">
-              <p className="text-xs font-black uppercase text-black">
+            <div className="border border-white/70 bg-[#7DD3FC]/20 p-3 brutal-shadow-sm rounded-lg">
+              <p className="text-xs font-bold text-[#0F2A33]">
                 Quỹ chung
               </p>
               <p className="text-sm font-bold mt-1 text-gray-800">
@@ -247,7 +233,7 @@ export function AddExpenseDialog({
           )}
 
           <div className="space-y-1.5">
-            <Label className="font-black uppercase text-xs tracking-wide">
+            <Label className="font-bold text-xs">
               Tiêu đề
             </Label>
             <input
@@ -264,7 +250,7 @@ export function AddExpenseDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="font-black uppercase text-xs tracking-wide">
+              <Label className="font-bold text-xs">
                 Số tiền
               </Label>
               {currency === "VND" ? (
@@ -309,7 +295,7 @@ export function AddExpenseDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="font-black uppercase text-xs tracking-wide">
+              <Label className="font-bold text-xs">
                 Tiền tệ
               </Label>
               <Select
@@ -335,13 +321,13 @@ export function AddExpenseDialog({
                   }
                 }}
               >
-                <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-none">
+                <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-xl">
                   <SelectValue>
                     {CURRENCIES.find((c) => c.value === currency)?.label ??
                       currency}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent className="border-2 border-black rounded-none brutal-shadow">
+                <SelectContent className="border border-white/70 rounded-xl brutal-shadow">
                   {CURRENCIES.map((c) => (
                     <SelectItem key={c.value} value={c.value}>
                       {c.label}
@@ -353,17 +339,17 @@ export function AddExpenseDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="font-black uppercase text-xs tracking-wide">
+            <Label className="font-bold text-xs">
               Danh mục
             </Label>
             <Select value={category} onValueChange={(v) => v && setCategory(v)}>
-              <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-none">
+              <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-xl">
                 <SelectValue placeholder="Chọn danh mục">
                   {CATEGORIES.find((c) => c.value === category)?.label ??
                     "Chọn danh mục"}
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent className="border-2 border-black rounded-none brutal-shadow">
+              <SelectContent className="border border-white/70 rounded-xl brutal-shadow">
                 {CATEGORIES.map((c) => (
                   <SelectItem key={c.value} value={c.value}>
                     {c.label}
@@ -375,16 +361,16 @@ export function AddExpenseDialog({
 
           {!isCommonFund && (
             <div className="space-y-1.5">
-              <Label className="font-black uppercase text-xs tracking-wide">
+              <Label className="font-bold text-xs">
                 Người trả
               </Label>
               <Select value={payerId} onValueChange={(v) => v && setPayerId(v)}>
-                <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-none">
+                <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-xl">
                   <SelectValue placeholder="Chọn người trả">
                     {members.find((m) => m.user_id === payerId)?.profiles.display_name ?? "Chọn người trả"}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent className="border-2 border-black rounded-none brutal-shadow">
+                <SelectContent className="border border-white/70 rounded-xl brutal-shadow">
                   {members.map((m) => (
                     <SelectItem key={m.user_id} value={m.user_id}>
                       {m.profiles.display_name}
@@ -396,7 +382,7 @@ export function AddExpenseDialog({
           )}
 
           <div className="space-y-1.5">
-            <Label className="font-black uppercase text-xs tracking-wide">
+            <Label className="font-bold text-xs">
               Ghi chú
             </Label>
             <textarea
@@ -410,7 +396,7 @@ export function AddExpenseDialog({
 
           {!isCommonFund && (
             <div className="space-y-2">
-              <Label className="font-black uppercase text-xs tracking-wide">
+              <Label className="font-bold text-xs">
                 Chia cho
               </Label>
               <div className="grid grid-cols-2 gap-2">
@@ -420,10 +406,10 @@ export function AddExpenseDialog({
                     <label
                       key={m.user_id}
                       className={cn(
-                        "flex items-center gap-2 p-2 border-2 border-black cursor-pointer transition-all duration-100 select-none",
+                        "flex items-center gap-2 p-2 border border-white/70 cursor-pointer transition-all duration-100 select-none rounded-lg",
                         checked
-                          ? "bg-[#A3E635] brutal-shadow-sm"
-                          : "bg-gray-50 hover:bg-gray-100"
+                          ? "bg-[#5EEAD4]/70 brutal-shadow-sm"
+                          : "bg-white/40 hover:bg-white/90"
                       )}
                     >
                       <input
@@ -448,8 +434,8 @@ export function AddExpenseDialog({
           )}
 
           {!isCommonFund && splitAmount > 0 && (
-            <div className="border-2 border-black bg-yellow-100 p-3 brutal-shadow-sm">
-              <p className="text-xs font-black uppercase text-gray-600 mb-1">
+            <div className="border border-white/70 bg-yellow-100 p-3 brutal-shadow-sm rounded-lg">
+              <p className="text-xs font-bold text-gray-600 mb-1">
                 Xem trước
               </p>
               <p className="brutal-heading text-lg">
@@ -466,7 +452,7 @@ export function AddExpenseDialog({
             disabled={loading}
             className="brutal-btn-orange w-full py-3 text-sm disabled:opacity-50"
           >
-            {loading ? "ĐANG THÊM..." : "THÊM CHI PHÍ"}
+            {loading ? "Đang thêm..." : "Thêm chi phí"}
           </button>
         </form>
       </DialogContent>

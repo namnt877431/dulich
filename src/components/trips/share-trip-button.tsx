@@ -61,7 +61,7 @@ export function ShareTripButton({
       disabled={loading}
       className={
         className ??
-        "ml-auto inline-flex items-center gap-1 border-2 border-black bg-white px-3 py-1 text-xs font-black uppercase shadow-[2px_2px_0_0_#000] transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none disabled:opacity-60"
+        "ml-auto inline-flex items-center gap-1 border border-white/70 bg-white/70 px-3 py-1 text-xs font-bold transition-all disabled:opacity-60 rounded-lg"
       }
     >
       <Share2 size={12} strokeWidth={2.5} />

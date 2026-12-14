@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { createClient } from "@/lib/supabase/client";
+import { settleSplitsAction } from "@/app/actions/expenses";
 import { MemberMultiFilter } from "@/components/expenses/member-multi-filter";
 import type {
   ExpenseWithSplits,
@@ -68,24 +68,20 @@ export function BalanceSummary({
   async function handleSettle(
     settlement: (typeof settlements)[number]
   ) {
-    const supabase = createClient();
-
-    for (const splitId of settlement.splitIds) {
-      await supabase
-        .from("expense_splits")
-        .update({ is_settled: true })
-        .eq("id", splitId);
+    const { error } = await settleSplitsAction(settlement.splitIds);
+    if (error) {
+      window.alert(error.message);
+      return;
     }
-
     onSettled?.();
   }
 
   async function handleSettleLine(splitId: string) {
-    const supabase = createClient();
-    await supabase
-      .from("expense_splits")
-      .update({ is_settled: true })
-      .eq("id", splitId);
+    const { error } = await settleSplitsAction([splitId]);
+    if (error) {
+      window.alert(error.message);
+      return;
+    }
     onSettled?.();
   }
 
@@ -93,7 +89,7 @@ export function BalanceSummary({
     return (
       <div className="brutal-card p-6 text-center">
         <Check className="size-8 mx-auto mb-2 text-green-600" strokeWidth={2.5} />
-        <p className="brutal-heading text-lg">ĐÃ THANH TOÁN HẾT!</p>
+        <p className="brutal-heading text-lg">Đã thanh toán hết!</p>
         <p className="text-sm text-gray-500 mt-1 font-bold">
           Không còn khoản nợ nào
         </p>
@@ -117,7 +113,7 @@ export function BalanceSummary({
             hideMobileSectionTitle && "hidden sm:block"
           )}
         >
-          THANH TOÁN
+          Thanh toán
         </h2>
         <MemberMultiFilter
           members={members}
@@ -127,13 +123,13 @@ export function BalanceSummary({
         />
       </div>
 
-      <details className="brutal-card border-2 border-black bg-amber-50/80 p-3 open:pb-3">
-        <summary className="cursor-pointer list-none font-black uppercase text-[10px] tracking-wide text-gray-800 sm:text-xs [&::-webkit-details-marker]:hidden">
+      <details className="brutal-card border border-white/70 bg-amber-50/80 p-3 open:pb-3 rounded-lg">
+        <summary className="cursor-pointer list-none font-bold text-[10px] text-gray-800 sm:text-xs [&::-webkit-details-marker]:hidden">
           <span className="underline decoration-2 underline-offset-2">
             Số dư ròng từng người (trước khi gom)
           </span>
         </summary>
-        <ul className="mt-3 space-y-1.5 border-t-2 border-black/10 pt-3">
+        <ul className="mt-3 space-y-1.5 border-t border-white/70/10 pt-3">
           {netRows.map((row) => (
             <li
               key={row.userId}
@@ -142,7 +138,7 @@ export function BalanceSummary({
               <span className="min-w-0 truncate">{row.profile.display_name}</span>
               <span
                 className={cn(
-                  "shrink-0 font-black",
+                  "shrink-0 font-bold",
                   row.balance > 0 ? "text-green-800" : "text-red-600"
                 )}
               >
@@ -156,12 +152,12 @@ export function BalanceSummary({
           Phần dưới cộng từng bill đúng người chi, rồi <strong>bù trừ hai chiều từng cặp</strong> (vd.
           Nam→Hisam và Hisam→Nam chỉ còn một dòng bằng phần chênh). Mở <strong>Chi tiết từng bill</strong> để
           <strong> thanh toán riêng từng khoản</strong> — bill đã trả bị gạch ngang, tổng còn lại tự trừ; nút
-          <strong> TRẢ HẾT</strong> đánh dấu xong toàn bộ giữa hai người.
+          <strong> Trả hết</strong> đánh dấu xong toàn bộ giữa hai người.
         </p>
       </details>
 
       {filteredSettlements.length === 0 ? (
-        <div className="brutal-card border-2 border-dashed border-gray-400 p-5 text-center">
+        <div className="brutal-card border border-dashed border-gray-400 p-5 text-center rounded-xl">
           <p className="text-sm font-bold text-gray-600">
             Không có khoản nợ nào khớp bộ lọc.
           </p>
@@ -241,11 +237,11 @@ function SettlementRow({
             {settlement.from.avatar_url && (
               <AvatarImage src={settlement.from.avatar_url} />
             )}
-            <AvatarFallback className="text-[10px] font-black border-2 border-black bg-red-100">
+            <AvatarFallback className="text-[10px] font-bold border border-white/70 bg-red-100 rounded-lg">
               {getInitials(settlement.from.display_name)}
             </AvatarFallback>
           </Avatar>
-          <span className="min-w-0 flex-1 truncate font-black text-xs sm:text-sm">
+          <span className="min-w-0 flex-1 truncate font-bold text-xs sm:text-sm">
             {settlement.from.display_name}
           </span>
 
@@ -258,11 +254,11 @@ function SettlementRow({
             {settlement.to.avatar_url && (
               <AvatarImage src={settlement.to.avatar_url} />
             )}
-            <AvatarFallback className="text-[10px] font-black border-2 border-black bg-green-100">
+            <AvatarFallback className="text-[10px] font-bold border border-white/70 bg-green-100 rounded-lg">
               {getInitials(settlement.to.display_name)}
             </AvatarFallback>
           </Avatar>
-          <span className="min-w-0 flex-1 truncate font-black text-xs sm:text-sm">
+          <span className="min-w-0 flex-1 truncate font-bold text-xs sm:text-sm">
             {settlement.to.display_name}
           </span>
         </div>
@@ -273,7 +269,7 @@ function SettlementRow({
               {formatVND(settlement.amount)}
             </span>
             {deducted > 0.5 && (
-              <span className="mt-0.5 text-[10px] font-black uppercase tracking-wide text-green-700">
+              <span className="mt-0.5 text-[10px] font-bold text-green-700">
                 −{formatVND(deducted)} đã trả
               </span>
             )}
@@ -281,10 +277,10 @@ function SettlementRow({
           <button
             type="button"
             onClick={onSettle}
-            className="brutal-btn shrink-0 bg-green-300 px-2.5 py-1.5 text-xs border-2 sm:px-3"
+            className="brutal-btn shrink-0 bg-[#99F6E4]/80 px-2.5 py-1.5 text-xs border sm:px-3 rounded-lg"
           >
             <Check className="size-3.5 inline mr-1" strokeWidth={2.5} />
-            TRẢ HẾT
+            Trả hết
           </button>
         </div>
       </div>
@@ -294,7 +290,7 @@ function SettlementRow({
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="mt-3 flex w-full items-center justify-center gap-1 border-2 border-black bg-gray-100 py-1.5 text-[10px] font-black uppercase tracking-wide text-gray-800 hover:bg-white sm:text-xs"
+            className="mt-3 flex w-full items-center justify-center gap-1 border border-white/70 bg-gray-100 py-1.5 text-[10px] font-bold text-gray-800 hover:bg-white/70 sm:text-xs rounded-lg"
           >
             {open ? (
               <ChevronUp className="size-3.5" strokeWidth={2.5} />
@@ -304,7 +300,7 @@ function SettlementRow({
             Chi tiết từng bill
           </button>
           {open ? (
-            <ul className="mt-2 space-y-1.5 border-t-2 border-black/10 pt-2">
+            <ul className="mt-2 space-y-1.5 border-t border-white/70/10 pt-2">
               {lines.map((line) => (
                 <li
                   key={line.splitId}
@@ -317,7 +313,7 @@ function SettlementRow({
                     <span className={cn(line.isSettled && "line-through")}>
                       {line.title}
                     </span>
-                    <span className="mt-0.5 block text-[10px] font-black uppercase text-gray-500">
+                    <span className="mt-0.5 block text-[10px] font-bold text-gray-500">
                       {line.isForward
                         ? `${settlement.from.display_name} → ${settlement.to.display_name}`
                         : `${settlement.to.display_name} → ${settlement.from.display_name} (bù trừ)`}
@@ -325,7 +321,7 @@ function SettlementRow({
                   </span>
                   <span
                     className={cn(
-                      "shrink-0 font-black tabular-nums",
+                      "shrink-0 font-bold tabular-nums",
                       line.isSettled
                         ? "text-gray-500 line-through"
                         : line.isForward
@@ -337,7 +333,7 @@ function SettlementRow({
                     {formatVND(line.amount)}
                   </span>
                   {line.isSettled ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 border-2 border-green-700 bg-green-100 px-2 py-1 text-[10px] font-black uppercase text-green-800">
+                    <span className="inline-flex shrink-0 items-center gap-1 border border-emerald-200 bg-emerald-50/80 px-2 py-1 text-[10px] font-bold text-green-800 rounded-lg">
                       <Check className="size-3" strokeWidth={3} />
                       Đã trả
                     </span>
@@ -346,7 +342,7 @@ function SettlementRow({
                       type="button"
                       onClick={() => void settleLine(line.splitId)}
                       disabled={pendingIds.has(line.splitId)}
-                      className="brutal-btn shrink-0 border-2 bg-green-300 px-2 py-1 text-[10px] font-black uppercase disabled:opacity-50"
+                      className="brutal-btn shrink-0 border bg-[#99F6E4]/80 px-2 py-1 text-[10px] font-bold disabled:opacity-50 rounded-lg"
                     >
                       <Check className="mr-1 inline size-3" strokeWidth={3} />
                       {pendingIds.has(line.splitId) ? "…" : "Thanh toán"}

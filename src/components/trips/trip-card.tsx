@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import type { TripWithMembers } from "@/lib/types/database";
 
 const ACCENT_COLORS = [
-  "border-l-[#A3E635]",
-  "border-l-[#60A5FA]",
-  "border-l-[#FB923C]",
+  "border-l-[#2DD4BF]",
+  "border-l-[#7DD3FC]",
+  "border-l-[#FDBA74]",
 ];
 
 export function TripCard({
@@ -23,8 +23,8 @@ export function TripCard({
     <Link
       href={`/trips/${trip.id}`}
       className={cn(
-        "brutal-card group block border-l-[6px] transition-all duration-150",
-        "hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]",
+        "brutal-card group block border-l-4 transition-all duration-200",
+        "hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-[0_18px_40px_-18px_rgba(15,42,51,0.45)]",
         accent
       )}
     >
@@ -62,14 +62,14 @@ export function TripCard({
             {trip.trip_members.slice(0, 4).map((member) => (
               <div
                 key={member.id}
-                className="flex h-8 w-8 items-center justify-center border-2 border-black bg-[#A3E635] text-xs font-black uppercase"
+                className="flex h-8 w-8 items-center justify-center border border-white/70 bg-[#5EEAD4]/70 text-xs font-bold rounded-full"
                 title={member.profiles.display_name}
               >
                 {member.profiles.display_name.charAt(0)}
               </div>
             ))}
             {trip.trip_members.length > 4 && (
-              <div className="flex h-8 w-8 items-center justify-center border-2 border-black bg-gray-200 text-xs font-black">
+              <div className="flex h-8 w-8 items-center justify-center border border-white/70 bg-white/60 text-xs font-bold rounded-full">
                 +{trip.trip_members.length - 4}
               </div>
             )}

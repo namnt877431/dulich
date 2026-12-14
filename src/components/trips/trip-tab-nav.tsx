@@ -41,10 +41,10 @@ function TabLink({
         if (!isActive) onNavigateStart?.();
       }}
       className={cn(
-        "flex w-full min-h-[3rem] items-center justify-center gap-2 border-[3px] border-black px-2 py-2 text-center text-[11px] font-black uppercase tracking-wide transition-all duration-100 sm:min-h-0 sm:px-3 sm:text-sm md:min-h-[2.75rem] md:flex-1 md:min-w-0",
+        "flex w-full min-h-[3rem] items-center justify-center gap-2 border border-white/70 px-2 py-2 text-center text-[11px] font-bold transition-all duration-100 sm:min-h-0 sm:px-3 sm:text-sm md:min-h-[2.75rem] md:flex-1 md:min-w-0 rounded-lg",
         isActive
-          ? "bg-[#A3E635] brutal-shadow-sm"
-          : "bg-white hover:bg-gray-100 active:brutal-pressed",
+          ? "bg-[#5EEAD4]/70 brutal-shadow-sm"
+          : "bg-white/70 hover:bg-white/90 active:brutal-pressed",
         className
       )}
     >
@@ -86,15 +86,15 @@ export function TripTabNav({ tripId }: { tripId: string }) {
     >
       {navigating ? (
         <div
-          className="animate-brutal-page-overlay fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="animate-brutal-page-overlay fixed inset-0 z-30 flex items-center justify-center bg-[#0F2A33]/25 backdrop-blur-md"
           aria-live="polite"
           aria-busy="true"
         >
-          <div className="animate-brutal-page-panel brutal-card flex max-w-xs flex-col items-center gap-4 border-[3px] border-black bg-[#FEF9C3] p-6 text-center brutal-shadow-lg">
-            <div className="border-[3px] border-black bg-[#A3E635] p-4 brutal-shadow-lg animate-bounce">
-              <CalendarDays className="h-9 w-9 text-black" strokeWidth={2.5} />
+          <div className="animate-brutal-page-panel brutal-card flex max-w-xs flex-col items-center gap-4 border border-white/70 p-6 text-center brutal-shadow-lg rounded-xl">
+            <div className="rounded-full border border-white/70 bg-[#5EEAD4]/70 p-4 brutal-shadow-lg animate-bounce motion-reduce:animate-none">
+              <CalendarDays className="h-9 w-9 text-[#0F2A33]" strokeWidth={2.5} />
             </div>
-            <p className="text-base font-black uppercase text-black">
+            <p className="text-base font-bold text-[#0F2A33]">
               Đang chuyển trang…
             </p>
             <p className="max-w-[260px] text-sm font-bold text-gray-800">

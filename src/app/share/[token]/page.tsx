@@ -2,7 +2,12 @@ import { format } from "date-fns";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, Info, Map, MapPin } from "lucide-react";
 import { verifyShareToken } from "@/lib/share-links";
-import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  getTrip,
+  listExpensesWithSplits,
+  listItinerary,
+  listMembers,
+} from "@/lib/server/queries";
 import {
   ShareAiTraAiSection,
   ShareChiPhiSection,
@@ -10,17 +15,11 @@ import {
 import { getDayDateLabel, getItemTimeStatus, type TimeStatus } from "@/lib/utils/time-status";
 import { googleMapsNavigationHref } from "@/lib/utils/google-maps";
 import { computeSplitwiseSettlements } from "@/lib/utils/splitwise-settlements";
-import type {
-  ExpenseWithSplits,
-  ItineraryItem,
-  Profile,
-  Trip,
-  TripMember,
-} from "@/lib/types/database";
+import type { ItineraryItem } from "@/lib/types/database";
 
 const STATUS_CONFIG: Record<TimeStatus, { bg: string; label: string }> = {
-  upcoming: { bg: "bg-[#60A5FA]", label: "Chưa đi" },
-  active: { bg: "bg-[#FB923C]", label: "Đang diễn ra" },
+  upcoming: { bg: "bg-[#7DD3FC]/70", label: "Chưa đi" },
+  active: { bg: "bg-[#FDBA74]/70", label: "Đang diễn ra" },
   past: { bg: "bg-gray-400", label: "Đã đi" },
 };
 
@@ -33,66 +32,16 @@ export default async function SharedTripPage({
   const payload = verifyShareToken(token);
   if (!payload) notFound();
 
-  const supabase = createAdminClient();
-  if (!supabase) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-10">
-        <div className="brutal-card space-y-3 p-5">
-          <h1 className="brutal-heading text-xl">Không mở được link chia sẻ</h1>
-          <p className="text-sm font-bold text-gray-700">
-            Server chưa cấu hình biến `SUPABASE_SERVICE_ROLE_KEY`.
-          </p>
-          <p className="text-xs font-bold text-gray-500">
-            Thêm biến môi trường này rồi khởi động lại ứng dụng để trang chia sẻ hoạt động.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const scope = payload.scope ?? "full";
 
-  const tripRes = await supabase
-    .from("trips")
-    .select("*")
-    .eq("id", payload.tripId)
-    .single();
+  const trip = await getTrip(payload.tripId);
+  if (!trip) notFound();
 
-  if (!tripRes.data) notFound();
-
-  const trip = tripRes.data as Trip;
-
-  let items: ItineraryItem[] = [];
-  if (scope === "full") {
-    const itemsRes = await supabase
-      .from("itinerary_items")
-      .select("*")
-      .eq("trip_id", payload.tripId)
-      .order("day_number", { ascending: true })
-      .order("sort_order", { ascending: true });
-    items = (itemsRes.data ?? []) as ItineraryItem[];
-  }
-
-  const [membersRes, expensesRes] = await Promise.all([
-    supabase
-      .from("trip_members")
-      .select("*, profiles(*)")
-      .eq("trip_id", payload.tripId),
-    supabase
-      .from("expenses")
-      .select(
-        `
-        *,
-        profiles!payer_id(*),
-        expense_splits(*, profiles(*))
-      `
-      )
-      .eq("trip_id", payload.tripId)
-      .order("created_at", { ascending: false }),
+  const [items, members, expenses] = await Promise.all([
+    scope === "full" ? listItinerary(payload.tripId) : Promise.resolve([]),
+    listMembers(payload.tripId),
+    listExpensesWithSplits(payload.tripId),
   ]);
-
-  const members = (membersRes.data ?? []) as (TripMember & { profiles: Profile })[];
-  const expenses = (expensesRes.data ?? []) as unknown as ExpenseWithSplits[];
 
   const itemsByDay: Record<number, ItineraryItem[]> = {};
   for (const item of items) {
@@ -112,13 +61,13 @@ export default async function SharedTripPage({
         <div className="flex items-center gap-2">
           <Info className="h-5 w-5" strokeWidth={2.5} />
           <h1 className="brutal-heading text-base">
-            {scope === "expenses" ? "CHIA SẺ CHI PHÍ" : "CHIA SẺ CHUYẾN ĐI"}
+            {scope === "expenses" ? "Chia sẻ chi phí" : "Chia sẻ chuyến đi"}
           </h1>
-          <span className="ml-auto brutal-badge bg-white text-[10px]">CHỈ XEM</span>
+          <span className="ml-auto brutal-badge bg-white/70 text-[10px]">Chỉ xem</span>
         </div>
         <h2 className="brutal-heading text-2xl">{trip.name}</h2>
         {scope === "expenses" ? (
-          <p className="text-xs font-black uppercase text-gray-700">
+          <p className="text-xs font-bold text-gray-700">
             Kiểu chi phí:{" "}
             {trip.expense_mode === "common_fund" ? "Quỹ chung" : "Splitwise"}
           </p>
@@ -128,15 +77,15 @@ export default async function SharedTripPage({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 font-black uppercase text-xs">
+          <span className="inline-flex items-center gap-1 font-bold text-xs">
             <Calendar className="h-3.5 w-3.5" strokeWidth={2.5} />
-            THỜI GIAN
+            Thời gian
           </span>
-          <span className="brutal-badge bg-[#A3E635]">
+          <span className="brutal-badge bg-[#5EEAD4]/70">
             {format(new Date(trip.start_date + "T00:00:00"), "dd/MM/yyyy")}
           </span>
-          <span className="font-black">→</span>
-          <span className="brutal-badge bg-[#60A5FA]">
+          <span className="font-bold">→</span>
+          <span className="brutal-badge bg-[#7DD3FC]/70">
             {format(new Date(trip.end_date + "T00:00:00"), "dd/MM/yyyy")}
           </span>
         </div>
@@ -156,13 +105,13 @@ export default async function SharedTripPage({
         <div className="brutal-card p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <Clock className="h-5 w-5" strokeWidth={2.5} />
-            <h2 className="brutal-heading text-base">LỊCH TRÌNH</h2>
+            <h2 className="brutal-heading text-base">Lịch trình</h2>
             <span className="text-xs font-bold text-gray-500">({items.length} mục)</span>
           </div>
           {dayNumbers.length === 0 ? (
-            <div className="border-2 border-dashed border-gray-300 p-6 text-center">
+            <div className="border border-dashed border-gray-300 p-6 text-center rounded-xl">
               <MapPin className="mx-auto mb-2 h-8 w-8 text-gray-300" strokeWidth={2.5} />
-              <p className="text-sm font-bold text-gray-400 uppercase">Chưa có lịch trình</p>
+              <p className="text-sm font-bold text-gray-400">Chưa có lịch trình</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -171,12 +120,12 @@ export default async function SharedTripPage({
                 return (
                   <div key={day}>
                     <div className="mb-2 flex items-center gap-2 flex-wrap">
-                      <span className="brutal-badge bg-[#A3E635] text-black text-xs">NGÀY {day}</span>
+                      <span className="brutal-badge bg-[#5EEAD4]/70 text-[#0F2A33] text-xs">Ngày {day}</span>
                       <span className="text-xs font-bold text-gray-600">
                         {getDayDateLabel(day, trip.start_date)}
                       </span>
                     </div>
-                    <div className="space-y-1.5 border-l-[3px] border-black pl-2">
+                    <div className="space-y-1.5 border-l border-white/70 pl-2">
                       {dayItems.map((item) => {
                         const status = getItemTimeStatus(
                           item.day_number,
@@ -194,7 +143,7 @@ export default async function SharedTripPage({
                         return (
                           <div
                             key={item.id}
-                            className="flex items-center gap-2 border border-gray-200 bg-gray-50 px-3 py-1.5 sm:gap-3"
+                            className="flex items-center gap-2 border border-gray-200 bg-white/40 px-3 py-1.5 sm:gap-3 rounded-lg"
                           >
                             <div className={`h-2 w-2 shrink-0 ${sc.bg}`} />
                             <div className="min-w-0 flex-1">
@@ -219,7 +168,7 @@ export default async function SharedTripPage({
                                 href={navHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex size-7 items-center justify-center border-2 border-black bg-green-500 text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:translate-x-px hover:translate-y-px hover:shadow-none"
+                                className="inline-flex size-7 items-center justify-center border border-white/70 bg-[#5EEAD4]/70 text-[#0F2A33] transition-all duration-100 rounded-full"
                                 aria-label="Chỉ đường trên Google Maps"
                               >
                                 <Map size={12} strokeWidth={2.5} />

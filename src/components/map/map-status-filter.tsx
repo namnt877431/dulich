@@ -27,7 +27,7 @@ export function MapStatusFilter({
 }: MapStatusFilterProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[10px] font-black uppercase text-gray-500">
+      <span className="text-[10px] font-bold text-gray-500">
         Trạng thái
       </span>
       <div className="flex flex-wrap gap-2">
@@ -42,7 +42,7 @@ export function MapStatusFilter({
               type="button"
               onClick={() => onToggle(status)}
               className={cn(
-                "brutal-badge cursor-pointer select-none transition-all duration-100 text-black text-xs border-2 border-black",
+                "brutal-badge cursor-pointer select-none transition-all duration-100 text-[#0F2A33] text-xs border border-white/70",
                 active ? "brutal-shadow-sm" : "opacity-40 translate-x-[2px] translate-y-[2px] shadow-none"
               )}
               style={{
@@ -50,7 +50,7 @@ export function MapStatusFilter({
               }}
             >
               <span
-                className="mr-1 inline-block h-2.5 w-2.5 border border-black"
+                className="mr-1 inline-block h-2.5 w-2.5 border border-white/70 rounded-lg"
                 style={{ backgroundColor: color }}
               />
               {label}

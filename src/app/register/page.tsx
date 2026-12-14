@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plane, Mail, Lock, User, Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { signUpAction } from "@/app/actions/auth";
+import { clearUserCache } from "@/lib/hooks/use-user";
 import { registerSchema, type RegisterInput } from "@/lib/validations";
 import { cn } from "@/lib/utils";
 
@@ -54,15 +55,11 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signUp({
+      const { error } = await signUpAction({
         email: result.data.email,
         password: result.data.password,
-        options: {
-          data: {
-            display_name: result.data.displayName,
-          },
-        },
+        confirmPassword: result.data.confirmPassword,
+        displayName: result.data.displayName,
       });
 
       if (error) {
@@ -70,6 +67,8 @@ export default function RegisterPage() {
         return;
       }
 
+      clearUserCache();
+      router.refresh();
       router.push("/");
     } catch {
       setGlobalError("Đã có lỗi xảy ra. Vui lòng thử lại.");
@@ -79,15 +78,15 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F3F4F6] p-3 sm:p-4">
+    <div className="flex min-h-screen items-center justify-center bg-white/30 p-3 sm:p-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="mb-4 inline-flex items-center gap-3">
-            <div className="brutal-card inline-flex items-center justify-center p-3 bg-[#60A5FA]">
-              <Plane className="h-8 w-8 text-black" strokeWidth={2.5} />
+            <div className="brutal-card inline-flex items-center justify-center p-3 bg-[#7DD3FC]/70">
+              <Plane className="h-8 w-8 text-[#0F2A33]" strokeWidth={2.5} />
             </div>
           </div>
-          <h1 className="brutal-heading text-5xl text-black">DU LỊCH ZI ZU</h1>
+          <h1 className="brutal-heading text-5xl text-[#0F2A33]">Du Lịch Zi Zu</h1>
           <p className="mt-2 text-lg font-bold text-gray-600">
             Bắt đầu hành trình
           </p>
@@ -98,12 +97,12 @@ export default function RegisterPage() {
           className="brutal-card space-y-5 p-8"
           noValidate
         >
-          <h2 className="brutal-heading text-2xl text-black">
-            TẠO TÀI KHOẢN
+          <h2 className="brutal-heading text-2xl text-[#0F2A33]">
+            Tạo tài khoản
           </h2>
 
           {globalError && (
-            <div className="border-[3px] border-black bg-red-100 p-3 text-sm font-bold text-red-700">
+            <div className="rounded-xl border border-rose-200/80 bg-rose-50/80 p-3 text-sm font-medium text-rose-700">
               {globalError}
             </div>
           )}
@@ -111,7 +110,7 @@ export default function RegisterPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="displayName"
-              className="block text-sm font-black uppercase text-black"
+              className="block text-sm font-bold text-[#0F2A33]"
             >
               Tên hiển thị
             </label>
@@ -143,7 +142,7 @@ export default function RegisterPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="block text-sm font-black uppercase text-black"
+              className="block text-sm font-bold text-[#0F2A33]"
             >
               Email
             </label>
@@ -173,7 +172,7 @@ export default function RegisterPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="password"
-              className="block text-sm font-black uppercase text-black"
+              className="block text-sm font-bold text-[#0F2A33]"
             >
               Mật khẩu
             </label>
@@ -205,7 +204,7 @@ export default function RegisterPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="confirmPassword"
-              className="block text-sm font-black uppercase text-black"
+              className="block text-sm font-bold text-[#0F2A33]"
             >
               Xác nhận mật khẩu
             </label>
@@ -245,10 +244,10 @@ export default function RegisterPage() {
             {loading ? (
               <span className="inline-flex items-center gap-2">
                 <Loader2 className="h-5 w-5 animate-spin" strokeWidth={2.5} />
-                ĐANG TẠO TÀI KHOẢN...
+                Đang tạo tài khoản...
               </span>
             ) : (
-              "TẠO TÀI KHOẢN"
+              "Tạo tài khoản"
             )}
           </button>
 
@@ -256,7 +255,7 @@ export default function RegisterPage() {
             Đã có tài khoản?{" "}
             <Link
               href="/login"
-              className="font-black uppercase text-black underline decoration-[3px] underline-offset-4 hover:text-[#60A5FA]"
+              className="font-bold text-[#0F2A33] underline decoration-2 underline-offset-4 hover:text-[#0E7490]"
             >
               Đăng nhập
             </Link>

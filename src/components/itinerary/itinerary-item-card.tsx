@@ -11,29 +11,29 @@ import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { googleMapsNavigationHref } from "@/lib/utils/google-maps";
 
 const CATEGORY_STYLES: Record<ItineraryItem["category"], { bg: string; label: string }> = {
-  transport: { bg: "bg-[#60A5FA]", label: "Di chuyển" },
-  accommodation: { bg: "bg-[#FB923C]", label: "Chỗ ở" },
-  activity: { bg: "bg-[#A3E635]", label: "Hoạt động" },
-  food: { bg: "bg-[#F472B6]", label: "Ẩm thực" },
+  transport: { bg: "bg-[#7DD3FC]/70", label: "Di chuyển" },
+  accommodation: { bg: "bg-[#FDBA74]/70", label: "Chỗ ở" },
+  activity: { bg: "bg-[#5EEAD4]/70", label: "Hoạt động" },
+  food: { bg: "bg-[#F9A8D4]/70", label: "Ẩm thực" },
   other: { bg: "bg-gray-300", label: "Khác" },
 };
 
 const STATUS_STYLES: Record<TimeStatus, { border: string; bg: string; dot: string; label: string }> = {
   upcoming: {
-    border: "border-[#3B82F6]",
-    bg: "bg-blue-50",
-    dot: "bg-[#60A5FA]",
+    border: "border-[#7DD3FC]",
+    bg: "bg-sky-50/70",
+    dot: "bg-[#7DD3FC]/70",
     label: "Chưa đi",
   },
   active: {
-    border: "border-[#FB923C]",
-    bg: "bg-orange-50",
-    dot: "bg-[#FB923C]",
+    border: "border-[#FDBA74]",
+    bg: "bg-orange-50/70",
+    dot: "bg-[#FDBA74]/70",
     label: "Đang diễn ra",
   },
   past: {
-    border: "border-gray-400",
-    bg: "bg-gray-50",
+    border: "border-white/70",
+    bg: "bg-white/40",
     dot: "bg-gray-400",
     label: "Đã đi",
   },
@@ -80,7 +80,7 @@ export function ItineraryItemCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "flex flex-col gap-3 border-2 p-3 brutal-shadow-sm sm:flex-row sm:items-start sm:gap-3",
+        "flex flex-col gap-3 border p-3 brutal-shadow-sm sm:flex-row sm:items-start sm:gap-3 rounded-lg",
         ss.border,
         ss.bg,
         status === "past" && "opacity-60",
@@ -91,7 +91,7 @@ export function ItineraryItemCard({
         <div className="flex shrink-0 flex-col items-center gap-1 self-start pt-0.5">
           <button
             type="button"
-            className="cursor-grab touch-none text-gray-500 hover:text-black active:cursor-grabbing"
+            className="cursor-grab touch-none text-gray-500 hover:text-[#0F2A33] active:cursor-grabbing"
             {...attributes}
             {...listeners}
           >
@@ -99,7 +99,7 @@ export function ItineraryItemCard({
           </button>
           <div
             className={cn(
-              "hidden h-2.5 w-2.5 border border-black/30 sm:block",
+              "hidden h-2.5 w-2.5 border border-white/70/30 sm:block rounded-lg",
               ss.dot
             )}
             title={ss.label}
@@ -109,17 +109,17 @@ export function ItineraryItemCard({
         <div className="min-w-0 flex-1 space-y-1.5">
           <p
             className={cn(
-              "font-black text-sm leading-snug break-words",
+              "font-bold text-sm leading-snug break-words",
               status === "past" && "line-through text-gray-500"
             )}
           >
             {item.title}
           </p>
           <div className="flex flex-wrap gap-1.5">
-            <span className={cn("brutal-badge text-black text-[10px] sm:text-xs", ss.dot)}>
+            <span className={cn("brutal-badge text-[#0F2A33] text-[10px] sm:text-xs", ss.dot)}>
               {ss.label}
             </span>
-            <span className={cn("brutal-badge text-black text-[10px] sm:text-xs", cat.bg)}>
+            <span className={cn("brutal-badge text-[#0F2A33] text-[10px] sm:text-xs", cat.bg)}>
               {cat.label}
             </span>
           </div>
@@ -128,9 +128,9 @@ export function ItineraryItemCard({
             <div className="flex items-start gap-1 text-xs text-gray-600">
               <Clock size={12} strokeWidth={2.5} className="mt-0.5 shrink-0" />
               <span className="break-all">
-                {item.start_time ?? "—"}
+                {item.start_time?.slice(0, 5) ?? "—"}
                 {" — "}
-                {item.end_time ?? "—"}
+                {item.end_time?.slice(0, 5) ?? "—"}
               </span>
             </div>
           )}
@@ -148,7 +148,7 @@ export function ItineraryItemCard({
         <button
           type="button"
           onClick={() => onEdit(item)}
-          className="p-1.5 border-2 border-black bg-[#FACC15] brutal-shadow-sm hover:brutal-pressed active:brutal-pressed transition-all duration-100"
+          className="p-1.5 border border-white/70 bg-[#FDE68A]/70 brutal-shadow-sm hover:brutal-pressed active:brutal-pressed transition-all duration-100 rounded-lg"
         >
           <Pencil size={14} strokeWidth={2.5} />
         </button>
@@ -157,16 +157,16 @@ export function ItineraryItemCard({
             href={mapsHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex p-1.5 border-2 border-black bg-green-500 brutal-shadow-sm hover:brutal-pressed active:brutal-pressed transition-all duration-100 text-black"
+            className="inline-flex p-1.5 border border-white/70 bg-[#5EEAD4]/70 brutal-shadow-sm hover:brutal-pressed active:brutal-pressed transition-all duration-100 text-[#0F2A33] rounded-lg"
             aria-label="Chỉ đường trên Google Maps"
           >
-            <Map size={14} strokeWidth={2.5} className="text-black" />
+            <Map size={14} strokeWidth={2.5} className="text-[#0F2A33]" />
           </a>
         ) : null}
         <button
           type="button"
           onClick={() => setDeleteOpen(true)}
-          className="p-1.5 border-2 border-black bg-red-400 brutal-shadow-sm hover:brutal-pressed active:brutal-pressed transition-all duration-100"
+          className="p-1.5 border border-white/70 bg-red-400 brutal-shadow-sm hover:brutal-pressed active:brutal-pressed transition-all duration-100 rounded-lg"
           aria-label="Xóa mục"
         >
           <Trash2 size={14} strokeWidth={2.5} />

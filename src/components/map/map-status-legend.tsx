@@ -16,10 +16,10 @@ export function MapStatusLegend() {
         return (
           <div
             key={status}
-            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide"
+            className="flex items-center gap-1.5 text-xs font-bold"
           >
             <span
-              className="inline-block h-3 w-3 border-2 border-black"
+              className="inline-block h-3 w-3 border border-white/70 rounded-lg"
               style={{ backgroundColor: color }}
             />
             {label}

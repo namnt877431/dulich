@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Be_Vietnam_Pro } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { SWRegister } from "@/components/pwa/sw-register";
 
-const roboto = Roboto({
-  variable: "--font-roboto",
+// Be Vietnam Pro: kiểu chữ thiết kế cho tiếng Việt, dấu rõ và cân.
+const beVietnam = Be_Vietnam_Pro({
+  variable: "--font-app",
   subsets: ["latin", "vietnamese"],
-  weight: ["100", "300", "400", "500", "700", "900"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -41,12 +42,12 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${roboto.variable} h-full antialiased`}
+      className={`${beVietnam.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body
         className="min-h-full flex flex-col"
-        style={{ fontFamily: "var(--font-roboto), sans-serif" }}
+        style={{ fontFamily: "var(--font-app), sans-serif" }}
         suppressHydrationWarning
       >
         <SWRegister />

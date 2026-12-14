@@ -1,17 +1,29 @@
 import { NextResponse } from "next/server";
+import { vietmapApiKey, vietmapAutocomplete } from "@/lib/services/vietmap";
 
 const NOMINATIM_MS = 8_000;
 const GOOGLE_MS = 8_000;
 const MAX_RESULTS = 8;
 
+/** Kết quả có tọa độ (Google/OSM). */
 export type GeocodeSearchHit = {
   lat: number;
   lon: number;
   displayName: string;
 };
 
+/** Gợi ý Vietmap: chưa có tọa độ — client gọi /api/place-detail?refid= khi chọn. */
+export type GeocodeSuggestionHit = {
+  refId: string;
+  name: string;
+  address: string;
+  displayName: string;
+};
+
 /**
- * Ưu tiên Google Places Text Search nếu có key (kết quả gần Google Maps).
+ * Thứ tự: Vietmap Autocomplete (VIETMAP_API_KEY) → Google Places → OSM.
+ *
+ * Google Places Text Search nếu có key (kết quả gần Google Maps).
  * Biến môi trường (chỉ server): GOOGLE_MAPS_API_KEY hoặc GOOGLE_PLACES_API_KEY
  * — bật "Places API" + billing trên Google Cloud, hạn chế key theo IP/server.
  * Không có key hoặc Google trả rỗng → Nominatim/OSM.
@@ -120,9 +132,18 @@ async function searchNominatim(q: string): Promise<GeocodeSearchHit[]> {
   return results;
 }
 
+function parseFocus(sp: URLSearchParams): { lat: number; lng: number } | undefined {
+  const lat = parseFloat(sp.get("lat") ?? "");
+  const lng = parseFloat(sp.get("lng") ?? "");
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;
+  return { lat, lng };
+}
+
 export async function GET(req: Request) {
   try {
-    const q = new URL(req.url).searchParams.get("q")?.trim() ?? "";
+    const sp = new URL(req.url).searchParams;
+    const q = sp.get("q")?.trim() ?? "";
     if (q.length < 2) {
       return NextResponse.json({
         results: [] as GeocodeSearchHit[],
@@ -131,6 +152,19 @@ export async function GET(req: Request) {
     }
     if (q.length > 400) {
       return NextResponse.json({ error: "Query quá dài" }, { status: 400 });
+    }
+
+    if (vietmapApiKey()) {
+      const vmHits = await vietmapAutocomplete(q, {
+        focus: parseFocus(sp),
+        signal: req.signal,
+      });
+      if (vmHits.length > 0) {
+        return NextResponse.json({
+          results: vmHits.slice(0, MAX_RESULTS) as GeocodeSuggestionHit[],
+          source: "vietmap" as const,
+        });
+      }
     }
 
     const googleHits = await searchGooglePlacesText(q);
@@ -145,9 +179,9 @@ export async function GET(req: Request) {
     return NextResponse.json({
       results: osmHits,
       source: "nominatim" as const,
-      ...(osmHits.length === 0 && googleServerKey()
+      ...(osmHits.length === 0 && (googleServerKey() || vietmapApiKey())
         ? {
-            hint: "Google và OSM đều không có kết quả. Kiểm tra Places API / quota.",
+            hint: "Không tìm thấy kết quả. Kiểm tra API key / quota (Vietmap/Google).",
           }
         : {}),
     });

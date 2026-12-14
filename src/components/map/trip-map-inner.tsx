@@ -47,7 +47,7 @@ function sortItems(items: ItineraryItem[]): ItineraryItem[] {
 }
 
 function getSegmentStyle(fromStatus: TimeStatus, toStatus: TimeStatus) {
-  let color = "#000";
+  let color = "#0F2A33";
   let opacity = 0.85;
   if (fromStatus === "past" && toStatus === "past") {
     color = "#6B7280";
@@ -56,7 +56,7 @@ function getSegmentStyle(fromStatus: TimeStatus, toStatus: TimeStatus) {
     color = "#FB923C";
     opacity = 0.95;
   } else if (fromStatus === "upcoming" && toStatus === "upcoming") {
-    color = "#3B82F6";
+    color = "#0E7490";
     opacity = 0.8;
   }
   return { color, opacity };
@@ -113,14 +113,15 @@ function RouteLabelMarker({
       >
         <div
           style={{
-            background: "#fff",
-            border: `2px solid ${color}`,
-            padding: "2px 6px",
-            fontWeight: 900,
+            background: "rgba(255,255,255,0.85)",
+            border: `1px solid ${color}`,
+            borderRadius: "9999px",
+            padding: "2px 8px",
+            fontWeight: 600,
             fontSize: "10px",
-            fontFamily: "monospace",
+            fontVariantNumeric: "tabular-nums",
             whiteSpace: "nowrap",
-            boxShadow: "1px 1px 0 #000",
+            boxShadow: "0 4px 12px -4px rgba(15,42,51,0.3)",
             lineHeight: 1.3,
             textAlign: "center",
           }}
@@ -208,16 +209,16 @@ export function TripMapInner({
   return (
     <div className="flex flex-col gap-2">
       {sorted.length > 0 && visibleItems.length === 0 && (
-        <p className="border-2 border-black bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-black">
+        <p className="border border-white/70 bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#0F2A33] rounded-lg">
           Không có địa điểm nào khớp bộ lọc. Thử bật thêm ngày hoặc trạng thái.
         </p>
       )}
       {visibleItems.length >= 2 && (
         <div className="flex flex-wrap gap-3 items-center">
-          <div className="brutal-badge bg-white text-black text-xs">
+          <div className="brutal-badge bg-white/70 text-[#0F2A33] text-xs">
             Tổng quãng đường: <strong>{routesLoading ? "..." : formatDistance(totalDistance)}</strong>
           </div>
-          <div className="brutal-badge bg-white text-black text-xs">
+          <div className="brutal-badge bg-white/70 text-[#0F2A33] text-xs">
             Tổng thời gian: <strong>{routesLoading ? "..." : formatDuration(totalDuration)}</strong>
           </div>
           {routesLoading && (
@@ -264,15 +265,15 @@ export function TripMapInner({
                 <Popup>
                   <div className="min-w-[200px] p-0">
                     <div
-                      className="px-3 py-1.5 font-black text-sm uppercase border-b-2 border-black flex items-center justify-between"
+                      className="px-3 py-1.5 font-semibold text-sm border-b border-white/70 flex items-center justify-between"
                       style={{ backgroundColor: statusColor }}
                     >
                       <span>{categoryLabel}</span>
                       <span
-                        className="text-[10px] px-1.5 py-0.5 border border-black font-bold"
+                        className="text-[10px] px-2 py-0.5 rounded-full border border-white/70 font-semibold"
                         style={{
                           backgroundColor: status === "past" ? "#6B7280" : "#fff",
-                          color: status === "past" ? "#fff" : "#000",
+                          color: status === "past" ? "#fff" : "#0F2A33",
                         }}
                       >
                         {statusLabel}
@@ -283,7 +284,7 @@ export function TripMapInner({
                       {item.location_name && (
                         <p className="text-xs text-gray-600">{item.location_name}</p>
                       )}
-                      <div className="mt-1.5 flex items-center gap-2 text-xs font-mono">
+                      <div className="mt-1.5 flex items-center gap-2 text-xs tabular-nums">
                         <span className="brutal-badge text-[10px] py-0 px-1">
                           Ngày {item.day_number}
                         </span>
@@ -295,7 +296,7 @@ export function TripMapInner({
                         )}
                       </div>
                       {routeToHere && (
-                        <div className="mt-2 pt-2 border-t border-gray-200 text-xs font-mono">
+                        <div className="mt-2 pt-2 border-t border-[#0F2A33]/10 text-xs tabular-nums">
                           <span className="font-bold">↗ Từ điểm trước:</span>{" "}
                           {formatDistance(routeToHere.distance)} •{" "}
                           {formatDuration(routeToHere.duration)}
@@ -318,15 +319,14 @@ export function TripMapInner({
                           gap: "6px",
                           marginTop: "8px",
                           padding: "6px 0",
-                          background: "#3B82F6",
+                          background: "#0E7490",
                           color: "#fff",
-                          border: "2px solid #000",
-                          fontWeight: 900,
-                          fontSize: "11px",
-                          textTransform: "uppercase",
+                          borderRadius: "0.75rem",
+                          fontWeight: 600,
+                          fontSize: "12px",
                           textDecoration: "none",
                           cursor: "pointer",
-                          boxShadow: "2px 2px 0 #000",
+                          boxShadow: "0 6px 16px -6px rgba(14,116,144,0.6)",
                         }}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>

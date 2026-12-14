@@ -42,19 +42,18 @@ export function MapLegend({
               "brutal-badge cursor-pointer select-none transition-all duration-100",
               active
                 ? "brutal-shadow-sm"
-                : "opacity-40 translate-x-[2px] translate-y-[2px] shadow-none"
+                : "opacity-50 shadow-none"
             )}
             style={{
-              backgroundColor: active ? color : "#e5e7eb",
-              borderColor: "#000",
+              backgroundColor: active ? color : "rgba(255,255,255,0.4)",
             }}
           >
             <span
-              className="mr-1.5 inline-block h-2.5 w-2.5 border border-black"
+              className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-white/70"
               style={{ backgroundColor: color }}
             />
             {label}
-            <span className="ml-1 font-mono text-[10px]">({count})</span>
+            <span className="ml-1 tabular-nums text-[10px] opacity-70">({count})</span>
           </button>
         );
       })}

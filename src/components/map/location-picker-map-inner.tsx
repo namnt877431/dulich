@@ -16,7 +16,13 @@ import { Search } from "lucide-react";
 const VIETNAM_CENTER: [number, number] = [16.047, 108.206];
 const DEFAULT_ZOOM = 6;
 
-type SearchHit = { lat: number; lon: number; displayName: string };
+/** Google/OSM: có tọa độ sẵn. Vietmap: chỉ có refId, lấy tọa độ khi chọn. */
+type SearchHit =
+  | { lat: number; lon: number; displayName: string; refId?: undefined }
+  | { refId: string; name: string; address: string; displayName: string };
+
+const SEARCH_DEBOUNCE_MS = 300;
+const searchCache = new Map<string, SearchHit[]>();
 
 function PanToPick({
   lat,
@@ -68,7 +74,12 @@ export function LocationPickerMapInner({
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [resolvingPick, setResolvingPick] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  /** Ưu tiên kết quả gần điểm đang chọn (không làm effect tìm kiếm chạy lại). */
+  const focusRef = useRef<{ lat: number; lng: number } | null>(null);
+  focusRef.current = hasPoint ? { lat: latitude!, lng: longitude! } : null;
 
   useEffect(() => {
     const q = searchQ.trim();
@@ -77,22 +88,41 @@ export function LocationPickerMapInner({
       setSearching(false);
       return;
     }
+    const cached = searchCache.get(q.toLowerCase());
+    if (cached) {
+      setHits(cached);
+      setSearching(false);
+      return;
+    }
     setSearching(true);
+    const ctrl = new AbortController();
     const t = window.setTimeout(async () => {
       try {
-        const res = await fetch(
-          `/api/geocode-search?q=${encodeURIComponent(q)}`,
-          { signal: AbortSignal.timeout(12_000) }
-        );
+        const params = new URLSearchParams({ q });
+        const focus = focusRef.current;
+        if (focus) {
+          params.set("lat", focus.lat.toFixed(4));
+          params.set("lng", focus.lng.toFixed(4));
+        }
+        const res = await fetch(`/api/geocode-search?${params}`, {
+          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(12_000)]),
+        });
         const data = (await res.json()) as { results?: SearchHit[] };
-        setHits(Array.isArray(data.results) ? data.results : []);
+        if (ctrl.signal.aborted) return;
+        const list = Array.isArray(data.results) ? data.results : [];
+        searchCache.set(q.toLowerCase(), list);
+        setHits(list);
+        setSearching(false);
       } catch {
+        if (ctrl.signal.aborted) return;
         setHits([]);
-      } finally {
         setSearching(false);
       }
-    }, 420);
-    return () => clearTimeout(t);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
   }, [searchQ]);
 
   useEffect(() => {
@@ -109,19 +139,49 @@ export function LocationPickerMapInner({
     () =>
       L.divIcon({
         className: "location-picker-dot",
-        html: `<div style="width:18px;height:18px;border-radius:9999px;background:#A3E635;border:3px solid #000;box-shadow:2px 2px 0 #000"></div>`,
+        html: `<div style="width:18px;height:18px;border-radius:9999px;background:#2DD4BF;border:3px solid #fff;box-shadow:0 4px 12px -2px rgba(15,42,51,.45)"></div>`,
         iconSize: [18, 18],
         iconAnchor: [9, 9],
       }),
     []
   );
 
-  function selectHit(h: SearchHit) {
-    onPositionChange(h.lat, h.lon);
-    onGeocodePick?.(h.lat, h.lon, h.displayName);
+  function applyPick(lat: number, lon: number, label: string) {
+    onPositionChange(lat, lon);
+    onGeocodePick?.(lat, lon, label);
     setSearchQ("");
     setHits([]);
     setListOpen(false);
+  }
+
+  async function selectHit(h: SearchHit) {
+    setSearchError(null);
+    if (h.refId === undefined) {
+      applyPick(h.lat, h.lon, h.displayName);
+      return;
+    }
+    setResolvingPick(true);
+    try {
+      const res = await fetch(
+        `/api/place-detail?refid=${encodeURIComponent(h.refId)}`,
+        { signal: AbortSignal.timeout(10_000) }
+      );
+      const data = (await res.json()) as { lat?: number; lon?: number };
+      if (
+        !res.ok ||
+        typeof data.lat !== "number" ||
+        typeof data.lon !== "number"
+      ) {
+        throw new Error("no coords");
+      }
+      applyPick(data.lat, data.lon, h.name || h.displayName);
+    } catch {
+      setSearchError(
+        "Không lấy được tọa độ địa điểm này. Thử kết quả khác hoặc chấm trên bản đồ."
+      );
+    } finally {
+      setResolvingPick(false);
+    }
   }
 
   return (
@@ -129,7 +189,7 @@ export function LocationPickerMapInner({
       <div className="relative z-[5000]">
         <div className="relative flex items-center">
           <Search
-            className="absolute left-2.5 text-black pointer-events-none"
+            className="absolute left-2.5 text-[#0F2A33] pointer-events-none"
             size={14}
             strokeWidth={2.5}
           />
@@ -141,32 +201,53 @@ export function LocationPickerMapInner({
               setListOpen(true);
             }}
             onFocus={() => setListOpen(true)}
-            placeholder="Tìm địa điểm (OSM / Nominatim)…"
-            className="brutal-input w-full py-2 pl-8 pr-2 text-sm font-bold border-2 border-black rounded-none"
+            placeholder="Tìm quán, địa điểm, địa chỉ…"
+            className="brutal-input w-full py-2 pl-8 pr-2 text-sm font-bold border border-white/70 rounded-xl"
             autoComplete="off"
             aria-autocomplete="list"
             aria-expanded={listOpen && hits.length > 0}
           />
         </div>
-        {searching && (
+        {(searching || resolvingPick) && (
           <p className="text-[10px] font-bold text-neutral-500 mt-0.5">
-            Đang tìm…
+            {resolvingPick ? "Đang lấy vị trí…" : "Đang tìm…"}
+          </p>
+        )}
+        {searchError && !searching && !resolvingPick && (
+          <p className="text-[10px] font-bold text-red-600 mt-0.5">
+            {searchError}
           </p>
         )}
         {listOpen && hits.length > 0 && (
           <ul
-            className="absolute left-0 right-0 top-full mt-0.5 max-h-40 overflow-y-auto border-2 border-black bg-white brutal-shadow z-[5001]"
+            className="absolute left-0 right-0 top-full mt-0.5 max-h-56 overflow-y-auto border border-white/70 bg-white/70 brutal-shadow z-[5001] rounded-lg"
             role="listbox"
           >
             {hits.map((h, i) => (
-              <li key={`${h.lat}-${h.lon}-${i}`} role="option">
+              <li
+                key={h.refId ?? `${h.lat}-${h.lon}-${i}`}
+                role="option"
+                aria-selected={false}
+              >
                 <button
                   type="button"
-                  className="w-full text-left px-2 py-1.5 text-[11px] font-bold hover:bg-[#A3E635] border-b border-black last:border-b-0"
+                  disabled={resolvingPick}
+                  className="w-full text-left px-2 py-1.5 text-[11px] font-bold hover:bg-[#5EEAD4]/70 border-b border-white/70 last:border-b-0 disabled:opacity-60"
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => selectHit(h)}
+                  onClick={() => void selectHit(h)}
                 >
-                  {h.displayName}
+                  {h.refId !== undefined && h.name ? (
+                    <>
+                      <span className="block">{h.name}</span>
+                      {h.address && (
+                        <span className="block font-normal text-neutral-600">
+                          {h.address}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    h.displayName
+                  )}
                 </button>
               </li>
             ))}
@@ -178,7 +259,7 @@ export function LocationPickerMapInner({
         key={mapKey}
         center={VIETNAM_CENTER}
         zoom={DEFAULT_ZOOM}
-        className="h-[220px] w-full border-2 border-black z-0 rounded-none"
+        className="h-[220px] w-full border border-white/70 z-0 rounded-xl"
         scrollWheelZoom
       >
         <TileLayer

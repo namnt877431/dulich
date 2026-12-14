@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { listItineraryAction } from "@/app/actions/itinerary";
+import { getTripAction } from "@/app/actions/trips";
+import { useTripEvents } from "@/lib/hooks/use-trip-events";
 import type { ItineraryItem } from "@/lib/types/database";
 import { TripMap } from "@/components/map/trip-map";
 import { MapLegend } from "@/components/map/map-legend";
@@ -16,7 +18,6 @@ const ALL_STATUSES: TimeStatus[] = ["upcoming", "active", "past"];
 export default function TripMapPage() {
   const params = useParams<{ id: string }>();
   const tripId = params.id;
-  const supabase = useMemo(() => createClient(), []);
 
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [tripStartDate, setTripStartDate] = useState<string>("");
@@ -50,75 +51,33 @@ export default function TripMapPage() {
     });
   }, [uniqueDays.join(",")]);
 
+  const fetchItems = useCallback(async () => {
+    const { data, error } = await listItineraryAction(tripId);
+    if (!error && data) {
+      setItems(data.filter((i) => i.latitude != null && i.longitude != null));
+    }
+  }, [tripId]);
+
   useEffect(() => {
+    let alive = true;
     async function fetchData() {
       setLoading(true);
-
-      const [tripRes, itemsRes] = await Promise.all([
-        supabase
-          .from("trips")
-          .select("start_date")
-          .eq("id", tripId)
-          .single(),
-        supabase
-          .from("itinerary_items")
-          .select("*")
-          .eq("trip_id", tripId)
-          .not("latitude", "is", null)
-          .not("longitude", "is", null)
-          .order("day_number", { ascending: true })
-          .order("sort_order", { ascending: true }),
-      ]);
-
+      const [tripRes] = await Promise.all([getTripAction(tripId), fetchItems()]);
+      if (!alive) return;
       if (!tripRes.error && tripRes.data) {
         setTripStartDate(tripRes.data.start_date);
       }
-
-      if (!itemsRes.error && itemsRes.data) {
-        setItems(itemsRes.data as ItineraryItem[]);
-      }
       setLoading(false);
     }
-
     fetchData();
-  }, [tripId, supabase]);
-
-  useEffect(() => {
-    const channel = supabase
-      .channel(`itinerary-map-${tripId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "itinerary_items",
-          filter: `trip_id=eq.${tripId}`,
-        },
-        (payload) => {
-          if (payload.eventType === "INSERT") {
-            const newItem = payload.new as ItineraryItem;
-            if (newItem.latitude != null && newItem.longitude != null) {
-              setItems((prev) => [...prev, newItem]);
-            }
-          } else if (payload.eventType === "UPDATE") {
-            const updated = payload.new as ItineraryItem;
-            setItems((prev) =>
-              prev
-                .map((item) => (item.id === updated.id ? updated : item))
-                .filter((item) => item.latitude != null && item.longitude != null)
-            );
-          } else if (payload.eventType === "DELETE") {
-            const deleted = payload.old as Partial<ItineraryItem>;
-            setItems((prev) => prev.filter((item) => item.id !== deleted.id));
-          }
-        }
-      )
-      .subscribe();
-
     return () => {
-      supabase.removeChannel(channel);
+      alive = false;
     };
-  }, [tripId, supabase]);
+  }, [tripId, fetchItems]);
+
+  useTripEvents(tripId, ["itinerary"], () => {
+    void fetchItems();
+  });
 
   const toggleCategory = useCallback((category: string) => {
     setActiveCategories((prev) => {
@@ -193,8 +152,8 @@ export default function TripMapPage() {
     return (
       <div className="flex h-[60vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-12 w-12 animate-spin border-[3px] border-black border-t-[#A3E635]" />
-          <span className="font-black uppercase tracking-wide">
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/60 border-t-[#0E7490]" />
+          <span className="font-bold">
             Đang tải bản đồ...
           </span>
         </div>
@@ -205,7 +164,7 @@ export default function TripMapPage() {
   return (
     <div className="flex flex-col gap-4 p-3 sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="brutal-heading text-2xl">BẢN ĐỒ</h1>
+        <h1 className="brutal-heading text-2xl">Bản đồ</h1>
         <div className="flex max-w-full flex-col gap-3 sm:items-end">
           {categoryCounts.length > 0 && (
             <MapLegend
@@ -234,7 +193,7 @@ export default function TripMapPage() {
       {items.length === 0 ? (
         <div className="brutal-card flex h-[400px] flex-col items-center justify-center gap-3 p-8 text-center">
           <span className="text-4xl">🗺️</span>
-          <p className="brutal-heading text-lg">CHƯA CÓ ĐỊA ĐIỂM</p>
+          <p className="brutal-heading text-lg">Chưa có địa điểm</p>
           <p className="text-sm text-gray-500">
             Thêm mục lịch trình có tọa độ để xem trên bản đồ.
           </p>

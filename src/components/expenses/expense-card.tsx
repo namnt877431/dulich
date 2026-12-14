@@ -15,12 +15,21 @@ import type { ExpenseWithSplits } from "@/lib/types/database";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 
 const CATEGORY_COLORS: Record<string, string> = {
-  transport: "bg-[#60A5FA]",
-  accommodation: "bg-[#FB923C]",
-  food: "bg-[#F472B6]",
-  activity: "bg-[#A3E635]",
-  shopping: "bg-[#FACC15]",
-  other: "bg-gray-300",
+  transport: "bg-[#7DD3FC]/70",
+  accommodation: "bg-[#FDBA74]/70",
+  food: "bg-[#F9A8D4]/70",
+  activity: "bg-[#5EEAD4]/70",
+  shopping: "bg-[#FDE68A]/70",
+  other: "bg-white/70",
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  transport: "Di chuyển",
+  accommodation: "Chỗ ở",
+  food: "Ẩm thực",
+  activity: "Hoạt động",
+  shopping: "Mua sắm",
+  other: "Khác",
 };
 
 function formatVND(amount: number): string {
@@ -55,7 +64,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
                 CATEGORY_COLORS[expense.category] ?? CATEGORY_COLORS.other
               )}
             >
-              {expense.category}
+              {CATEGORY_LABELS[expense.category] ?? expense.category}
             </span>
             <span className="text-xs text-gray-500 font-bold">
               {format(new Date(expense.created_at), "dd/MM/yyyy")}
@@ -71,7 +80,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
           <div className="flex items-center gap-2 mt-2">
             <Avatar size="sm">
               {payer.avatar_url && <AvatarImage src={payer.avatar_url} />}
-              <AvatarFallback className="text-[10px] font-black border-2 border-black">
+              <AvatarFallback className="text-[10px] font-bold border border-white/70">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -87,7 +96,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="brutal-btn bg-red-100 p-2 text-red-600 border-2"
+              className="brutal-btn bg-red-100 p-2 text-red-600 border rounded-lg"
               aria-label="Xóa chi phí"
             >
               <Trash2 className="size-4" strokeWidth={2.5} />
@@ -111,7 +120,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
         <>
           <button
             onClick={() => setExpanded(!expanded)}
-            className="flex items-center gap-1 mt-3 text-xs font-black uppercase tracking-wide text-gray-600 hover:text-black transition-colors"
+            className="flex items-center gap-1 mt-3 text-xs font-bold text-gray-600 hover:text-[#0F2A33] transition-colors"
           >
             <Users className="size-3.5" strokeWidth={2.5} />
             {expense.expense_splits.length} chia
@@ -123,7 +132,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
           </button>
 
           {expanded && (
-            <div className="mt-2 space-y-1.5 border-t-2 border-black pt-2">
+            <div className="mt-2 space-y-1.5 border-t border-white/70 pt-2">
               {expense.expense_splits.map((split) => {
                 const splitInitials = split.profiles.display_name
                   .split(" ")
@@ -136,8 +145,8 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
                   <div
                     key={split.id}
                     className={cn(
-                      "flex items-center justify-between p-2 border-2 border-black",
-                      split.is_settled ? "bg-green-100" : "bg-gray-50"
+                      "flex items-center justify-between p-2 border border-white/70 rounded-lg",
+                      split.is_settled ? "bg-green-100" : "bg-white/40"
                     )}
                   >
                     <div className="flex items-center gap-2">
@@ -145,7 +154,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
                         {split.profiles.avatar_url && (
                           <AvatarImage src={split.profiles.avatar_url} />
                         )}
-                        <AvatarFallback className="text-[10px] font-black border border-black">
+                        <AvatarFallback className="text-[10px] font-bold border border-white/70">
                           {splitInitials}
                         </AvatarFallback>
                       </Avatar>
@@ -154,12 +163,12 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-sm">
+                      <span className="font-bold text-sm">
                         {formatVND(split.amount)}
                       </span>
                       {split.is_settled && (
-                        <span className="brutal-badge bg-green-300 text-[10px]">
-                          ĐÃ THANH TOÁN
+                        <span className="brutal-badge bg-[#99F6E4]/80 text-[10px]">
+                          Đã thanh toán
                         </span>
                       )}
                     </div>

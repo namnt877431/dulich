@@ -28,19 +28,19 @@ const roleConfig = {
   owner: {
     label: "Chủ sở hữu",
     icon: Crown,
-    badgeClass: "bg-[#A3E635] text-black",
-    borderClass: "border-[#A3E635]",
+    badgeClass: "bg-[#5EEAD4]/70 text-[#0F2A33]",
+    borderClass: "border-[#5EEAD4]",
   },
   editor: {
     label: "Biên tập viên",
     icon: Shield,
-    badgeClass: "bg-[#60A5FA] text-black",
-    borderClass: "border-[#60A5FA]",
+    badgeClass: "bg-[#7DD3FC]/70 text-[#0F2A33]",
+    borderClass: "border-[#7DD3FC]",
   },
   viewer: {
     label: "Người xem",
     icon: User,
-    badgeClass: "bg-gray-300 text-black",
+    badgeClass: "bg-gray-300 text-[#0F2A33]",
     borderClass: "border-gray-400",
   },
 } as const;
@@ -75,7 +75,7 @@ export function MemberCard({
   return (
     <div className="brutal-card p-3 sm:p-4">
       <div className="flex items-start gap-4">
-        <div className={cn("rounded-full border-[3px] p-0.5", config.borderClass)}>
+        <div className={cn("rounded-full border p-0.5", config.borderClass)}>
           <Avatar size="lg">
             {member.profiles.avatar_url && (
               <AvatarImage
@@ -83,7 +83,7 @@ export function MemberCard({
                 alt={member.profiles.display_name}
               />
             )}
-            <AvatarFallback className="bg-gray-200 font-black text-sm">
+            <AvatarFallback className="bg-white/60 font-bold text-sm">
               {getInitials(member.profiles.display_name)}
             </AvatarFallback>
           </Avatar>
@@ -91,7 +91,7 @@ export function MemberCard({
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-black text-base truncate">
+            <h3 className="font-bold text-base truncate">
               {member.profiles.display_name}
             </h3>
             <span className={cn("brutal-badge", config.badgeClass)}>
@@ -102,7 +102,7 @@ export function MemberCard({
           <p className="text-sm text-gray-600 truncate mt-0.5">
             {member.profiles.email}
           </p>
-          <p className="text-xs text-gray-400 mt-1 font-bold uppercase">
+          <p className="text-xs text-gray-400 mt-1 font-bold">
             Tham gia {joinDate}
           </p>
         </div>
@@ -115,7 +115,7 @@ export function MemberCard({
                 val && onChangeRole(member.id, val as TripMember["role"])
               }
             >
-              <SelectTrigger className="brutal-input h-8 w-28 text-xs font-black uppercase">
+              <SelectTrigger className="brutal-input h-8 w-28 text-xs font-bold">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -127,7 +127,7 @@ export function MemberCard({
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="brutal-btn bg-red-100 text-red-600 p-2 border-2"
+              className="brutal-btn bg-red-100 text-red-600 p-2 border rounded-lg"
               title="Xóa thành viên"
             >
               <Trash2 className="size-4" strokeWidth={2.5} />

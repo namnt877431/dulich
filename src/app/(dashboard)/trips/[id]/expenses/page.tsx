@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState, useCallback, use } from "react";
 import { DollarSign, CreditCard, Users } from "lucide-react";
 import { MemberMultiFilter } from "@/components/expenses/member-multi-filter";
-import { createClient } from "@/lib/supabase/client";
+import { deleteExpenseAction, listExpensesAction } from "@/app/actions/expenses";
+import { listMembersAction } from "@/app/actions/members";
+import { getTripAction } from "@/app/actions/trips";
+import { useTripEvents } from "@/lib/hooks/use-trip-events";
 import { useUser } from "@/lib/hooks/use-user";
 import { ExpenseCard } from "@/components/expenses/expense-card";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
@@ -30,7 +33,6 @@ export default function ExpensesPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: tripId } = use(params);
-  const supabase = useMemo(() => createClient(), []);
   const { user } = useUser();
   const [expenses, setExpenses] = useState<ExpenseWithSplits[]>([]);
   const [members, setMembers] = useState<MemberWithProfile[]>([]);
@@ -40,53 +42,25 @@ export default function ExpensesPage({
   const [payerFilterIds, setPayerFilterIds] = useState<string[]>([]);
 
   const fetchExpenses = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("expenses")
-      .select(
-        `
-        *,
-        profiles!payer_id(*),
-        expense_splits(*, profiles(*))
-      `
-      )
-      .eq("trip_id", tripId)
-      .order("created_at", { ascending: false });
-
-    if (!error && data) {
-      setExpenses(data as unknown as ExpenseWithSplits[]);
-    }
-  }, [tripId, supabase]);
+    const { data, error } = await listExpensesAction(tripId);
+    if (!error && data) setExpenses(data);
+  }, [tripId]);
 
   const fetchMembers = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("trip_members")
-      .select("*, profiles(*)")
-      .eq("trip_id", tripId);
-
-    if (!error && data) {
-      setMembers(data as unknown as MemberWithProfile[]);
-    }
-  }, [tripId, supabase]);
+    const { data, error } = await listMembersAction(tripId);
+    if (!error && data) setMembers(data);
+  }, [tripId]);
 
   const fetchTripFund = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("trips")
-      .select("expense_mode, common_fund_initial")
-      .eq("id", tripId)
-      .single();
-
+    const { data, error } = await getTripAction(tripId);
     if (!error && data) {
-      const raw = data as {
-        expense_mode?: ExpenseMode | null;
-        common_fund_initial?: number | null;
-      };
-      const m = raw.expense_mode;
+      const m = data.expense_mode;
       setExpenseMode(
         m === "common_fund" || m === "splitwise" ? m : "splitwise"
       );
-      setCommonFundInitial(Number(raw.common_fund_initial ?? 0));
+      setCommonFundInitial(Number(data.common_fund_initial ?? 0));
     }
-  }, [tripId, supabase]);
+  }, [tripId]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([fetchExpenses(), fetchMembers(), fetchTripFund()]);
@@ -101,54 +75,16 @@ export default function ExpensesPage({
     init();
   }, [refreshAll]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`expenses-${tripId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "expenses",
-          filter: `trip_id=eq.${tripId}`,
-        },
-        () => {
-          fetchExpenses();
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "expense_splits",
-        },
-        () => {
-          fetchExpenses();
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "trips",
-          filter: `id=eq.${tripId}`,
-        },
-        () => {
-          fetchTripFund();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [tripId, supabase, fetchExpenses, fetchTripFund]);
+  useTripEvents(tripId, ["expenses", "members", "trip"], (topic) => {
+    if (topic === "expenses") void fetchExpenses();
+    else if (topic === "members") void fetchMembers();
+    else if (topic === "trip") void fetchTripFund();
+    else void refreshAll();
+  });
 
   async function handleDelete(expenseId: string) {
-    await supabase.from("expense_splits").delete().eq("expense_id", expenseId);
-    await supabase.from("expenses").delete().eq("id", expenseId);
+    const { error } = await deleteExpenseAction(expenseId);
+    if (error) window.alert(error.message);
     fetchExpenses();
   }
 
@@ -176,7 +112,7 @@ export default function ExpensesPage({
             className="size-10 mx-auto mb-3 animate-pulse"
             strokeWidth={2.5}
           />
-          <p className="brutal-heading text-lg">ĐANG TẢI CHI PHÍ...</p>
+          <p className="brutal-heading text-lg">Đang tải chi phí...</p>
         </div>
       </div>
     );
@@ -194,12 +130,12 @@ export default function ExpensesPage({
         onUpdated={refreshAll}
       />
 
-      <div className="brutal-card p-4 bg-[#A3E635] sm:p-6">
+      <div className="brutal-card p-4 bg-[#5EEAD4]/70 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-black/60 flex items-center gap-1 sm:text-xs">
+            <p className="text-[10px] font-bold text-[#0F2A33]/60 flex items-center gap-1 sm:text-xs">
               <CreditCard className="size-3.5" strokeWidth={2.5} />
-              {expenseMode === "common_fund" ? "TỔNG ĐÃ CHI (QUỸ)" : "TỔNG CHI PHÍ"}
+              {expenseMode === "common_fund" ? "Tổng đã chi (quỹ)" : "Tổng chi phí"}
             </p>
             <p className="brutal-heading text-2xl mt-0.5 leading-tight sm:mt-1 sm:text-4xl">
               {formatVND(totalExpenses)}
@@ -215,7 +151,7 @@ export default function ExpensesPage({
               tripId={tripId}
               scope="expenses"
               label="Chia sẻ chi phí"
-              className="inline-flex w-full items-center justify-center gap-1 border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0_0_#000] transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none disabled:opacity-60 sm:w-auto sm:py-2.5"
+              className="inline-flex w-full items-center justify-center gap-1 border border-white/70 bg-white/70 px-3 py-2 text-xs font-bold transition-all disabled:opacity-60 sm:w-auto sm:py-2.5 rounded-lg"
             />
             <AddExpenseDialog
               tripId={tripId}
@@ -225,7 +161,7 @@ export default function ExpensesPage({
               onAdded={fetchExpenses}
             >
               <button className="brutal-btn-orange w-full px-4 py-2.5 text-xs sm:w-auto sm:px-5 sm:py-3 sm:text-sm">
-                THÊM CHI PHÍ
+                Thêm chi phí
               </button>
             </AddExpenseDialog>
           </div>
@@ -243,7 +179,7 @@ export default function ExpensesPage({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <h2 className="brutal-heading text-xl flex items-center gap-2">
               <DollarSign className="size-5 shrink-0" strokeWidth={2.5} />
-              CHI PHÍ
+              Chi phí
             </h2>
             {members.length > 0 && expenses.length > 0 ? (
               <MemberMultiFilter
@@ -256,13 +192,13 @@ export default function ExpensesPage({
           </div>
           {showBalanceBlock ? (
             <h2 className="brutal-heading text-lg leading-none sm:hidden">
-              THANH TOÁN
+              Thanh toán
             </h2>
           ) : null}
         </div>
 
         {payerFilterIds.length > 0 && expensesForList.length === 0 ? (
-          <div className="brutal-card border-2 border-dashed border-gray-400 p-5 text-center">
+          <div className="brutal-card border border-dashed border-gray-400 p-5 text-center rounded-xl">
             <p className="text-sm font-bold text-gray-600">
               Không có chi phí nào khớp bộ lọc người trả.
             </p>
@@ -276,7 +212,7 @@ export default function ExpensesPage({
               strokeWidth={2.5}
             />
             <p className="brutal-heading text-lg text-gray-500">
-              CHƯA CÓ CHI PHÍ
+              Chưa có chi phí
             </p>
             <p className="text-sm text-gray-400 font-bold mt-1">
               Thêm khoản chi đầu tiên để bắt đầu theo dõi

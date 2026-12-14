@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { createTripAction } from "@/app/actions/trips";
 import { tripSchema } from "@/lib/validations";
 import { cn } from "@/lib/utils";
 import {
@@ -49,64 +49,18 @@ export function CreateTripDialog() {
     }
 
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setErrors({ form: "Bạn cần đăng nhập để tạo chuyến đi." });
-        setLoading(false);
-        return;
-      }
-
-      const { data: existingProfile } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("id", user.id)
-        .single();
-
-      if (!existingProfile) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .insert({
-            id: user.id,
-            email: user.email!,
-            display_name:
-              user.user_metadata?.display_name ||
-              user.email?.split("@")[0] ||
-              "User",
-          });
-        if (profileError) {
-          setErrors({ form: "Lỗi tạo hồ sơ: " + profileError.message });
-          setLoading(false);
-          return;
-        }
-      }
-
-      const { data: trip, error } = await supabase
-        .from("trips")
-        .insert({
-          name: result.data.name,
-          description: result.data.description || null,
-          start_date: result.data.start_date,
-          end_date: result.data.end_date,
-          created_by: user.id,
-        })
-        .select()
-        .single();
+      const { error } = await createTripAction({
+        name: result.data.name,
+        description: result.data.description || null,
+        start_date: result.data.start_date,
+        end_date: result.data.end_date,
+      });
 
       if (error) {
         setErrors({ form: error.message });
         setLoading(false);
         return;
       }
-
-      await supabase.from("trip_members").insert({
-        trip_id: trip.id,
-        user_id: user.id,
-        role: "owner" as const,
-      });
 
       setOpen(false);
       router.refresh();
@@ -127,25 +81,25 @@ export function CreateTripDialog() {
         className="brutal-btn-lime flex items-center gap-2 px-6 py-3 text-sm"
       >
         <Plus className="h-5 w-5" strokeWidth={2.5} />
-        TẠO CHUYẾN ĐI MỚI
+        Tạo chuyến đi mới
       </DialogTrigger>
 
-      <DialogContent className="brutal-card rounded-none ring-0 sm:max-w-md">
+      <DialogContent className="brutal-card rounded-xl ring-0 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="brutal-heading text-xl">
-            TẠO CHUYẾN ĐI MỚI
+            Tạo chuyến đi mới
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-wide">
+            <Label className="text-xs font-bold">
               Tên chuyến đi
             </Label>
             <Input
               name="name"
               placeholder="VD: Hè ở Đà Nẵng"
-              className="brutal-input h-10 rounded-none px-3"
+              className="brutal-input h-10 rounded-xl px-3"
               required
             />
             {errors.name && (
@@ -154,13 +108,13 @@ export function CreateTripDialog() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-wide">
+            <Label className="text-xs font-bold">
               Mô tả
             </Label>
             <Textarea
               name="description"
               placeholder="Chuyến đi này về gì?"
-              className="brutal-input rounded-none px-3 py-2"
+              className="brutal-input rounded-xl px-3 py-2"
               rows={3}
             />
             {errors.description && (
@@ -172,13 +126,13 @@ export function CreateTripDialog() {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wide">
+              <Label className="text-xs font-bold">
                 Ngày bắt đầu
               </Label>
               <Input
                 name="start_date"
                 type="date"
-                className="brutal-input h-10 rounded-none px-3"
+                className="brutal-input h-10 rounded-xl px-3"
                 required
               />
               {errors.start_date && (
@@ -188,13 +142,13 @@ export function CreateTripDialog() {
               )}
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wide">
+              <Label className="text-xs font-bold">
                 Ngày kết thúc
               </Label>
               <Input
                 name="end_date"
                 type="date"
-                className="brutal-input h-10 rounded-none px-3"
+                className="brutal-input h-10 rounded-xl px-3"
                 required
               />
               {errors.end_date && (
@@ -219,7 +173,7 @@ export function CreateTripDialog() {
               loading && "cursor-not-allowed opacity-70"
             )}
           >
-            {loading ? "Đang tạo..." : "TẠO CHUYẾN ĐI"}
+            {loading ? "Đang tạo..." : "Tạo chuyến đi"}
           </button>
         </form>
       </DialogContent>

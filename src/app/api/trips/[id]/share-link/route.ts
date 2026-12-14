@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { AuthzError, requireTripViewer } from "@/lib/server/authz";
 import { createShareToken, type ShareScope } from "@/lib/share-links";
 
 export async function POST(
@@ -7,24 +7,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: tripId } = await params;
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const { data: member } = await supabase
-    .from("trip_members")
-    .select("id")
-    .eq("trip_id", tripId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!member) {
+  try {
+    await requireTripViewer(tripId);
+  } catch (err) {
+    if (err instanceof AuthzError && err.code === "unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

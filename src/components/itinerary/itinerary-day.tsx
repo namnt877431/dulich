@@ -13,11 +13,11 @@ import { ItineraryItemCard } from "./itinerary-item-card";
 import { RouteConnector } from "./route-connector";
 
 const DAY_COLORS = [
-  "bg-[#A3E635]",
-  "bg-[#60A5FA]",
-  "bg-[#FB923C]",
-  "bg-[#F472B6]",
-  "bg-[#FACC15]",
+  "bg-[#5EEAD4]/70",
+  "bg-[#7DD3FC]/70",
+  "bg-[#FDBA74]/70",
+  "bg-[#F9A8D4]/70",
+  "bg-[#FDE68A]/70",
 ];
 
 export interface RouteMap {
@@ -54,17 +54,17 @@ export function ItineraryDay({
 
   return (
     <div className="brutal-card p-0 overflow-hidden">
-      <div className="flex flex-col gap-3 border-b-[3px] border-black bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
+      <div className="flex flex-col gap-3 border-b border-white/70 bg-white/40 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className={`brutal-badge ${badgeColor} text-black text-sm`}>
-            NGÀY {dayNumber}
+          <span className={`brutal-badge ${badgeColor} text-[#0F2A33] text-sm`}>
+            Ngày {dayNumber}
           </span>
           {tripStartDate && (
             <span className="text-xs font-bold break-words text-gray-600">
               {getDayDateLabel(dayNumber, tripStartDate)}
             </span>
           )}
-          <span className="text-xs font-bold uppercase text-gray-500">
+          <span className="text-xs font-bold text-gray-500">
             {items.length} mục
           </span>
         </div>
@@ -74,7 +74,7 @@ export function ItineraryDay({
           className="brutal-btn-lime flex w-full items-center justify-center gap-1 px-3 py-2 text-xs sm:w-auto sm:shrink-0 sm:py-1"
         >
           <Plus size={14} strokeWidth={2.5} />
-          THÊM MỤC
+          Thêm mục
         </button>
       </div>
 
@@ -115,11 +115,11 @@ export function ItineraryDay({
             </div>
           ) : (
             <div
-              className={`border-2 border-dashed border-gray-400 p-8 text-center transition-colors ${
-                isOver ? "border-black bg-lime-50" : ""
+              className={`border border-dashed border-gray-400 p-8 text-center transition-colors ${
+                isOver ? "border-white/70 bg-lime-50" : ""
               }`}
             >
-              <p className="font-bold text-gray-400 uppercase text-sm">
+              <p className="font-bold text-gray-400 text-sm">
                 Chưa có mục nào — kéo thả vào đây hoặc thêm mới
               </p>
             </div>

@@ -1,87 +1,54 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+import { getMeAction } from "@/app/actions/auth";
 import type { Profile } from "@/lib/types/database";
-import type { User } from "@supabase/supabase-js";
 
 interface UseUserReturn {
-  user: User | null;
+  /** Người dùng đang đăng nhập (chính là profile). */
+  user: Profile | null;
   profile: Profile | null;
   loading: boolean;
 }
 
-let cachedUser: User | null = null;
-let cachedProfile: Profile | null = null;
-let cachePromise: Promise<void> | null = null;
+// Dùng chung giữa các component trong cùng trang, chỉ hỏi server 1 lần.
+let cachedUser: Profile | null = null;
+let cachePromise: Promise<Profile | null> | null = null;
+
+function loadUser(): Promise<Profile | null> {
+  cachePromise ??= getMeAction()
+    .then((res) => {
+      cachedUser = res.data ?? null;
+      return cachedUser;
+    })
+    .catch(() => null)
+    .finally(() => {
+      cachePromise = null;
+    });
+  return cachePromise;
+}
 
 export function useUser(): UseUserReturn {
-  const [user, setUser] = useState<User | null>(cachedUser);
-  const [profile, setProfile] = useState<Profile | null>(cachedProfile);
+  const [user, setUser] = useState<Profile | null>(cachedUser);
   const [loading, setLoading] = useState(!cachedUser);
-  const mountedRef = useRef(true);
 
   useEffect(() => {
-    mountedRef.current = true;
-
-    if (cachedUser && cachedProfile) {
-      setUser(cachedUser);
-      setProfile(cachedProfile);
+    if (cachedUser) return;
+    let alive = true;
+    loadUser().then((u) => {
+      if (!alive) return;
+      setUser(u);
       setLoading(false);
-      return;
-    }
-
-    function applyCache() {
-      if (!mountedRef.current) return;
-      setUser(cachedUser);
-      setProfile(cachedProfile);
-      setLoading(false);
-    }
-
-    if (cachePromise) {
-      cachePromise.then(applyCache);
-      return;
-    }
-
-    const supabase = createClient();
-
-    cachePromise = (async () => {
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-
-      if (!authUser) {
-        cachedUser = null;
-        cachedProfile = null;
-        return;
-      }
-
-      cachedUser = authUser;
-
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", authUser.id)
-        .single();
-
-      cachedProfile = profileData;
-    })();
-
-    cachePromise.then(() => {
-      cachePromise = null;
-      applyCache();
     });
-
     return () => {
-      mountedRef.current = false;
+      alive = false;
     };
   }, []);
 
-  return { user, profile, loading };
+  return { user, profile: user, loading };
 }
 
 export function clearUserCache() {
   cachedUser = null;
-  cachedProfile = null;
   cachePromise = null;
 }

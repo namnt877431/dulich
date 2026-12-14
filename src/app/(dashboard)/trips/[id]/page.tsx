@@ -1,4 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireTripViewer } from "@/lib/server/authz";
+import {
+  getTripWithMembers,
+  listExpensesWithSplits,
+  listItinerary,
+} from "@/lib/server/queries";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -16,7 +21,7 @@ import {
   Pencil,
   Eye,
 } from "lucide-react";
-import type { TripWithMembers, ItineraryItem, Expense } from "@/lib/types/database";
+import type { TripWithMembers, ItineraryItem } from "@/lib/types/database";
 import { getItemTimeStatus, getDayDateLabel, type TimeStatus } from "@/lib/utils/time-status";
 import { googleMapsNavigationHref } from "@/lib/utils/google-maps";
 import { ShareTripButton } from "@/components/trips/share-trip-button";
@@ -28,26 +33,26 @@ const ROLE_META: Record<
   owner: {
     label: "Chủ",
     icon: Crown,
-    badge: "bg-[#FACC15]",
+    badge: "bg-[#FDE68A]/70",
     iconColor: "text-[#D97706]",
   },
   editor: {
     label: "Biên tập",
     icon: Pencil,
-    badge: "bg-[#60A5FA]",
+    badge: "bg-[#7DD3FC]/70",
     iconColor: "text-[#1D4ED8]",
   },
   viewer: {
     label: "Xem",
     icon: Eye,
-    badge: "bg-gray-200",
+    badge: "bg-white/60",
     iconColor: "text-gray-600",
   },
 };
 
 const STATUS_CONFIG: Record<TimeStatus, { bg: string; label: string }> = {
-  upcoming: { bg: "bg-[#60A5FA]", label: "Chưa đi" },
-  active: { bg: "bg-[#FB923C]", label: "Đang diễn ra" },
+  upcoming: { bg: "bg-[#7DD3FC]/70", label: "Chưa đi" },
+  active: { bg: "bg-[#FDBA74]/70", label: "Đang diễn ra" },
   past: { bg: "bg-gray-400", label: "Đã đi" },
 };
 
@@ -70,32 +75,20 @@ export default async function TripDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
+  const allowed = await requireTripViewer(id).then(
+    () => true,
+    () => false
+  );
+  if (!allowed) notFound();
 
-  const [tripRes, itemsRes, expensesRes] = await Promise.all([
-    supabase
-      .from("trips")
-      .select("*, trip_members(*, profiles(*))")
-      .eq("id", id)
-      .single(),
-    supabase
-      .from("itinerary_items")
-      .select("*")
-      .eq("trip_id", id)
-      .order("day_number", { ascending: true })
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("expenses")
-      .select("*, profiles!payer_id(display_name)")
-      .eq("trip_id", id)
-      .order("created_at", { ascending: false }),
+  const [tripData, items, expenses] = await Promise.all([
+    getTripWithMembers(id),
+    listItinerary(id),
+    listExpensesWithSplits(id),
   ]);
 
-  if (!tripRes.data) notFound();
-
-  const trip = tripRes.data as TripWithMembers;
-  const items = (itemsRes.data ?? []) as ItineraryItem[];
-  const expenses = (expensesRes.data ?? []) as (Expense & { profiles: { display_name: string } })[];
+  if (!tripData) notFound();
+  const trip: TripWithMembers = tripData;
 
   const itemsByDay: Record<number, ItineraryItem[]> = {};
   for (const item of items) {
@@ -121,14 +114,14 @@ export default async function TripDetailPage({
       <div className="brutal-card space-y-4 p-3 sm:p-5">
         <div className="flex items-center gap-2">
           <Info className="h-5 w-5" strokeWidth={2.5} />
-          <h2 className="brutal-heading text-base">TỔNG QUAN</h2>
+          <h2 className="brutal-heading text-base">Tổng quan</h2>
           <ShareTripButton tripId={id} />
         </div>
 
         <div className="flex flex-col gap-3 text-sm">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="font-black uppercase text-xs tracking-wide text-black shrink-0">
-              CHI TIẾT
+            <span className="font-bold text-xs text-[#0F2A33] shrink-0">
+              Chi tiết
             </span>
             <span className="font-bold text-gray-700">
               {trip.description || "Chưa có mô tả."}
@@ -136,23 +129,23 @@ export default async function TripDetailPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 font-black uppercase text-xs tracking-wide text-black shrink-0">
+            <span className="inline-flex items-center gap-1 font-bold text-xs text-[#0F2A33] shrink-0">
               <Calendar className="h-3.5 w-3.5" strokeWidth={2.5} />
-              THỜI GIAN
+              Thời gian
             </span>
-            <span className="brutal-badge bg-[#A3E635]">
+            <span className="brutal-badge bg-[#5EEAD4]/70">
               {format(new Date(trip.start_date + "T00:00:00"), "dd/MM/yyyy")}
             </span>
-            <span className="font-black">→</span>
-            <span className="brutal-badge bg-[#60A5FA]">
+            <span className="font-bold">→</span>
+            <span className="brutal-badge bg-[#7DD3FC]/70">
               {format(new Date(trip.end_date + "T00:00:00"), "dd/MM/yyyy")}
             </span>
           </div>
 
           <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
-            <span className="inline-flex items-center gap-1 font-black uppercase text-xs tracking-wide text-black shrink-0 pt-0.5">
+            <span className="inline-flex items-center gap-1 font-bold text-xs text-[#0F2A33] shrink-0 pt-0.5">
               <Users className="h-3.5 w-3.5" strokeWidth={2.5} />
-              THÀNH VIÊN ({trip.trip_members.length})
+              Thành viên ({trip.trip_members.length})
             </span>
 
             <div className="flex flex-wrap gap-2">
@@ -162,17 +155,17 @@ export default async function TripDetailPage({
                 return (
                   <span
                     key={member.id}
-                    className="inline-flex items-center gap-1.5 border-2 border-black bg-white px-2 py-1"
+                    className="inline-flex items-center gap-1.5 border border-white/70 bg-white/70 px-2 py-1 rounded-lg"
                   >
-                    <span className="flex h-5 w-5 items-center justify-center border border-black bg-[#A3E635] text-[10px] font-black uppercase">
+                    <span className="flex h-5 w-5 items-center justify-center border border-white/70 bg-[#5EEAD4]/70 text-[10px] font-bold rounded-lg">
                       {member.profiles.display_name.charAt(0)}
                     </span>
-                    <span className="max-w-36 truncate font-black">
+                    <span className="max-w-36 truncate font-bold">
                       {member.profiles.display_name}
                     </span>
                     <span
                       title={role.label}
-                      className={`inline-flex size-6 shrink-0 items-center justify-center border border-black ${role.badge}`}
+                      className={`inline-flex size-6 shrink-0 items-center justify-center border border-white/70 ${role.badge}`}
                     >
                       <RoleIcon
                         className={`h-3.5 w-3.5 ${role.iconColor}`}
@@ -194,7 +187,7 @@ export default async function TripDetailPage({
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5" strokeWidth={2.5} />
-            <h2 className="brutal-heading text-base">LỊCH TRÌNH</h2>
+            <h2 className="brutal-heading text-base">Lịch trình</h2>
             <span className="text-xs font-bold text-gray-500">({items.length} mục)</span>
           </div>
           <Link
@@ -210,16 +203,16 @@ export default async function TripDetailPage({
         {items.length > 0 && (
           <div className="mb-4">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-black uppercase text-gray-500">
+              <span className="text-xs font-bold text-gray-500">
                 Tiến độ
               </span>
-              <span className="text-xs font-black">
+              <span className="text-xs font-bold">
                 {pastCount}/{items.length} hoạt động ({progressPercent}%)
               </span>
             </div>
-            <div className="h-3 w-full border-2 border-black bg-gray-100 overflow-hidden">
+            <div className="h-3 w-full border border-white/70 bg-gray-100 overflow-hidden rounded-lg">
               <div
-                className="h-full bg-[#A3E635] transition-all duration-500"
+                className="h-full bg-[#5EEAD4]/70 transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -227,9 +220,9 @@ export default async function TripDetailPage({
         )}
 
         {dayNumbers.length === 0 ? (
-          <div className="border-2 border-dashed border-gray-300 p-6 text-center">
+          <div className="border border-dashed border-gray-300 p-6 text-center rounded-xl">
             <MapPin className="mx-auto mb-2 h-8 w-8 text-gray-300" strokeWidth={2.5} />
-            <p className="text-sm font-bold text-gray-400 uppercase">
+            <p className="text-sm font-bold text-gray-400">
               Chưa có lịch trình
             </p>
             <Link
@@ -246,8 +239,8 @@ export default async function TripDetailPage({
               return (
                 <div key={day}>
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="brutal-badge bg-[#A3E635] text-black text-xs">
-                      NGÀY {day}
+                    <span className="brutal-badge bg-[#5EEAD4]/70 text-[#0F2A33] text-xs">
+                      Ngày {day}
                     </span>
                     <span className="text-xs font-bold text-gray-600">
                       {getDayDateLabel(day, trip.start_date)}
@@ -256,7 +249,7 @@ export default async function TripDetailPage({
                       {dayItems.length} mục
                     </span>
                   </div>
-                  <div className="space-y-1.5 pl-2 border-l-[3px] border-black">
+                  <div className="space-y-1.5 pl-2 border-l border-white/70">
                     {dayItems.map((item) => {
                       const status = getItemTimeStatus(
                         item.day_number,
@@ -274,7 +267,7 @@ export default async function TripDetailPage({
                       return (
                         <div
                           key={item.id}
-                          className="flex items-center gap-2 py-1.5 px-3 bg-gray-50 border border-gray-200 sm:gap-3"
+                          className="flex items-center gap-2 py-1.5 px-3 bg-white/40 border border-gray-200 sm:gap-3 rounded-lg"
                         >
                           <div className={`w-2 h-2 shrink-0 ${sc.bg}`} />
                           <div className="flex-1 min-w-0">
@@ -300,13 +293,13 @@ export default async function TripDetailPage({
                                 href={navHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex size-7 items-center justify-center border-2 border-black bg-green-500 text-black shadow-[2px_2px_0_0_#000] transition-all duration-100 hover:translate-x-px hover:translate-y-px hover:shadow-none"
+                                className="inline-flex size-7 items-center justify-center border border-white/70 bg-[#5EEAD4]/70 text-[#0F2A33] transition-all duration-100 rounded-full"
                                 aria-label="Chỉ đường trên Google Maps"
                               >
                                 <Map size={12} strokeWidth={2.5} />
                               </a>
                             ) : null}
-                            <span className={`brutal-badge text-[9px] py-0 px-1.5 text-black ${sc.bg}`}>
+                            <span className={`brutal-badge text-[9px] py-0 px-1.5 text-[#0F2A33] ${sc.bg}`}>
                               {sc.label}
                             </span>
                           </div>
@@ -326,7 +319,7 @@ export default async function TripDetailPage({
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <DollarSign className="h-5 w-5" strokeWidth={2.5} />
-            <h2 className="brutal-heading text-base">CHI PHÍ</h2>
+            <h2 className="brutal-heading text-base">Chi phí</h2>
             <span className="text-xs font-bold text-gray-500">({expenses.length} khoản)</span>
           </div>
           <Link
@@ -339,9 +332,9 @@ export default async function TripDetailPage({
         </div>
 
         {expenses.length === 0 ? (
-          <div className="border-2 border-dashed border-gray-300 p-6 text-center">
+          <div className="border border-dashed border-gray-300 p-6 text-center rounded-xl">
             <CreditCard className="mx-auto mb-2 h-8 w-8 text-gray-300" strokeWidth={2.5} />
-            <p className="text-sm font-bold text-gray-400 uppercase">
+            <p className="text-sm font-bold text-gray-400">
               Chưa có chi phí
             </p>
             <Link
@@ -354,14 +347,14 @@ export default async function TripDetailPage({
         ) : (
           <div>
             {/* Total + category breakdown */}
-            <div className="flex items-center gap-4 mb-4 p-3 bg-[#A3E635] border-2 border-black">
+            <div className="flex items-center gap-4 mb-4 p-3 bg-[#5EEAD4]/70 border border-white/70 rounded-lg">
               <div>
-                <p className="text-[10px] font-black uppercase text-black/60">Tổng chi phí</p>
+                <p className="text-[10px] font-bold text-[#0F2A33]/60">Tổng chi phí</p>
                 <p className="brutal-heading text-2xl">{formatVND(totalExpenses)}</p>
               </div>
               <div className="ml-auto flex flex-wrap gap-1.5">
                 {Object.entries(expensesByCategory).map(([cat, amount]) => (
-                  <span key={cat} className="brutal-badge bg-white text-[9px] py-0">
+                  <span key={cat} className="brutal-badge bg-white/70 text-[9px] py-0">
                     {CATEGORY_LABELS[cat] ?? cat}: {formatVND(amount)}
                   </span>
                 ))}
@@ -373,7 +366,7 @@ export default async function TripDetailPage({
               {expenses.slice(0, 5).map((expense) => (
                 <div
                   key={expense.id}
-                  className="flex items-center gap-3 py-1.5 px-3 bg-gray-50 border border-gray-200"
+                  className="flex items-center gap-3 py-1.5 px-3 bg-white/40 border border-gray-200 rounded-lg"
                 >
                   <div className="flex-1 min-w-0">
                     <span className="text-sm font-bold">{expense.title}</span>
@@ -381,7 +374,7 @@ export default async function TripDetailPage({
                       {expense.profiles?.display_name}
                     </span>
                   </div>
-                  <span className="font-black text-sm shrink-0">
+                  <span className="font-bold text-sm shrink-0">
                     {formatVND(expense.amount)}
                   </span>
                 </div>

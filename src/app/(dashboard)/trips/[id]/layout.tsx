@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireTripViewer } from "@/lib/server/authz";
+import { getTrip } from "@/lib/server/queries";
 import { TripTabNav } from "@/components/trips/trip-tab-nav";
 import { TripTitleSync } from "@/components/trips/trip-title-sync";
 
@@ -11,13 +12,11 @@ export default async function TripDetailLayout({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-
-  const { data: trip } = await supabase
-    .from("trips")
-    .select("id, name")
-    .eq("id", id)
-    .single();
+  const allowed = await requireTripViewer(id).then(
+    () => true,
+    () => false
+  );
+  const trip = allowed ? await getTrip(id) : null;
 
   if (!trip) notFound();
 

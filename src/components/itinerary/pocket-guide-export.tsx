@@ -48,7 +48,7 @@ const PG = {
   gray600: "#4b5563",
   gray700: "#374151",
   gray800: "#1f2937",
-  lime: "#A3E635",
+  lime: "#5EEAD4",
 } as const;
 
 export function PocketGuideExport({
@@ -145,7 +145,7 @@ export function PocketGuideExport({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="brutal-btn px-3 py-2 text-xs font-black uppercase tracking-wide border-[3px] border-black bg-[#FACC15] brutal-shadow-sm hover:brutal-pressed inline-flex items-center gap-2"
+        className="brutal-btn px-3 py-2 text-xs font-bold border border-white/70 bg-[#FDE68A]/70 brutal-shadow-sm hover:brutal-pressed inline-flex items-center gap-2 rounded-lg"
         title="Lưu ảnh tóm tắt khi mất mạng"
       >
         <ImageDown className="h-4 w-4" strokeWidth={2.5} />
@@ -155,7 +155,7 @@ export function PocketGuideExport({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           showCloseButton
-          className="max-h-[90vh] gap-3 overflow-y-auto rounded-none border-[3px] border-black bg-white p-3 sm:max-w-lg sm:p-4"
+          className="max-h-[90vh] gap-3 overflow-y-auto rounded-xl border border-white/70 bg-white/70 p-3 sm:max-w-lg sm:p-4"
         >
           <DialogHeader>
             <DialogTitle className="brutal-heading text-lg">
@@ -168,7 +168,7 @@ export function PocketGuideExport({
           </DialogHeader>
 
           <div className="flex flex-col gap-3">
-            <div className="rounded-none border-2 border-black bg-gray-50 p-2 max-h-[50vh] overflow-auto">
+            <div className="rounded-xl border border-white/70 bg-white/40 p-2 max-h-[50vh] overflow-auto">
               <div
                 ref={guideRef}
                 style={{
@@ -196,7 +196,7 @@ export function PocketGuideExport({
                     style={{
                       fontSize: 10,
                       fontWeight: 900,
-                      textTransform: "uppercase",
+                      textTransform: "",
                       letterSpacing: "0.08em",
                       color: PG.gray500,
                       margin: "0 0 8px 0",
@@ -233,7 +233,7 @@ export function PocketGuideExport({
                     style={{
                       fontSize: 11,
                       fontWeight: 900,
-                      textTransform: "uppercase",
+                      textTransform: "",
                       borderBottom: `2px solid ${PG.black}`,
                       paddingBottom: 6,
                       margin: "0 0 14px 0",
@@ -260,7 +260,7 @@ export function PocketGuideExport({
                             style={{
                               fontSize: 11,
                               fontWeight: 900,
-                              textTransform: "uppercase",
+                              textTransform: "",
                               letterSpacing: "0.04em",
                               lineHeight: 1.35,
                               backgroundColor: PG.lime,
@@ -338,7 +338,7 @@ export function PocketGuideExport({
                     style={{
                       fontSize: 11,
                       fontWeight: 900,
-                      textTransform: "uppercase",
+                      textTransform: "",
                       borderBottom: `2px solid ${PG.black}`,
                       paddingBottom: 6,
                       margin: "0 0 14px 0",
@@ -411,7 +411,7 @@ export function PocketGuideExport({
               type="button"
               disabled={exporting}
               onClick={handleDownloadPng}
-              className="brutal-btn-lime w-full py-2.5 text-sm font-black uppercase border-[3px] border-black disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              className="brutal-btn-lime w-full py-2.5 text-sm font-bold border border-white/70 disabled:opacity-50 inline-flex items-center justify-center gap-2 rounded-lg"
             >
               {exporting ? (
                 <>

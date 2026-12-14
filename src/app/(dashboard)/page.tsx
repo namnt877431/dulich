@@ -1,38 +1,18 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/server/session";
+import { listTripsForUser } from "@/lib/server/queries";
 import { TripCard } from "@/components/trips/trip-card";
 import { CreateTripDialog } from "@/components/trips/create-trip-dialog";
 import { MapPin } from "lucide-react";
 import type { TripWithMembers } from "@/lib/types/database";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let trips: TripWithMembers[] = [];
-
-  if (user) {
-    const { data } = await supabase
-      .from("trips")
-      .select(
-        `
-        *,
-        trip_members (
-          *,
-          profiles (*)
-        )
-      `
-      )
-      .order("created_at", { ascending: false });
-
-    trips = (data as TripWithMembers[]) ?? [];
-  }
+  const user = await getCurrentUser();
+  const trips: TripWithMembers[] = user ? await listTripsForUser(user.id) : [];
 
   return (
     <div>
       <div className="mb-8 flex items-center justify-between">
-        <h1 className="brutal-heading text-4xl">CHUYẾN ĐI CỦA BẠN</h1>
+        <h1 className="brutal-heading text-4xl">Chuyến đi của bạn</h1>
         <CreateTripDialog />
       </div>
 
@@ -44,10 +24,10 @@ export default async function DashboardPage() {
         </div>
       ) : (
         <div className="brutal-card flex flex-col items-center justify-center p-12 text-center">
-          <div className="mb-6 border-[3px] border-black bg-[#FACC15] p-6 brutal-shadow-lg">
+          <div className="mb-6 border border-white/70 bg-[#FDE68A]/70 p-6 brutal-shadow-lg rounded-xl">
             <MapPin className="h-16 w-16" strokeWidth={2.5} />
           </div>
-          <h2 className="brutal-heading text-2xl mb-2">CHƯA CÓ CHUYẾN ĐI NÀO!</h2>
+          <h2 className="brutal-heading text-2xl mb-2">Chưa có chuyến đi nào!</h2>
           <p className="mb-6 max-w-md text-lg text-gray-600">
             Hành trình bắt đầu từ đây. Tạo chuyến đi đầu tiên và lên kế hoạch
             cho điều tuyệt vời.
