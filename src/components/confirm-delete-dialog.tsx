@@ -57,7 +57,7 @@ export function ConfirmDeleteDialog({
       <DialogContent
         showCloseButton={!working}
         className={cn(
-          "min-w-0 overflow-x-hidden border-[3px] border-black brutal-shadow-lg bg-white sm:max-w-md rounded-none"
+          "min-w-0 overflow-x-hidden border border-white/70 brutal-shadow-lg bg-white/70 sm:max-w-md rounded-xl"
         )}
       >
         <DialogHeader>
@@ -71,12 +71,12 @@ export function ConfirmDeleteDialog({
           ) : null}
         </DialogHeader>
 
-        <div className="flex flex-col-reverse gap-2 border-t-[3px] border-black pt-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-white/70 pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={working}
-            className="brutal-btn border-[3px] border-black bg-white px-4 py-2.5 text-sm font-black disabled:opacity-50"
+            className="brutal-btn border border-white/70 bg-white/70 px-4 py-2.5 text-sm font-bold disabled:opacity-50 rounded-lg"
           >
             {cancelLabel}
           </button>
@@ -85,8 +85,8 @@ export function ConfirmDeleteDialog({
             disabled={working}
             onClick={() => void handleConfirm()}
             className={cn(
-              "brutal-btn border-[3px] border-black px-4 py-2.5 text-sm font-black disabled:opacity-50",
-              danger ? "bg-red-400 text-black" : "bg-gray-200 text-black"
+              "brutal-btn border border-white/70 px-4 py-2.5 text-sm font-bold disabled:opacity-50 rounded-lg",
+              danger ? "bg-red-400 text-[#123640]" : "bg-white/60 text-[#123640]"
             )}
           >
             {working ? "Đang xử lý…" : confirmLabel}

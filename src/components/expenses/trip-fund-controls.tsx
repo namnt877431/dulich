@@ -8,7 +8,7 @@ import {
   Save,
   ChevronDown,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { updateTripExpenseModeAction, updateTripFundAction } from "@/app/actions/trips";
 import type { ExpenseMode } from "@/lib/types/database";
 import {
   COMMON_FUND_LOW_THRESHOLD_VND,
@@ -86,15 +86,13 @@ export function TripFundControls({
     setError(null);
     setSavingMode(true);
     try {
-      const supabase = createClient();
-      const { error: err } = await supabase
-        .from("trips")
-        .update({ expense_mode: next, updated_at: new Date().toISOString() })
-        .eq("id", tripId);
-      if (err) throw err;
+      const { error: err } = await updateTripExpenseModeAction(tripId, next);
+      if (err) throw new Error(err.message);
       onUpdated();
-    } catch {
-      setError("Không lưu được kiểu chi phí. Kiểm tra quyền hoặc chạy migration DB.");
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message ? e.message : "Không lưu được kiểu chi phí."
+      );
       setMode(expenseMode);
     } finally {
       setSavingMode(false);
@@ -111,18 +109,11 @@ export function TripFundControls({
     setError(null);
     setSavingFund(true);
     try {
-      const supabase = createClient();
-      const { error: err } = await supabase
-        .from("trips")
-        .update({
-          common_fund_initial: n,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", tripId);
-      if (err) throw err;
+      const { error: err } = await updateTripFundAction(tripId, n);
+      if (err) throw new Error(err.message);
       onUpdated();
-    } catch {
-      setError("Không lưu được quỹ. Chạy file SQL add-trip-expense-mode.sql trên Supabase.");
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Không lưu được quỹ.");
     } finally {
       setSavingFund(false);
     }
@@ -138,15 +129,15 @@ export function TripFundControls({
       {showOverAlert && (
         <div
           role="alert"
-          className="border-[4px] border-black bg-orange-600 text-white px-4 py-4 brutal-shadow-lg"
+          className="border border-white/70 bg-orange-600 text-white px-4 py-4 brutal-shadow-lg rounded-lg"
         >
           <div className="flex items-center justify-center gap-2">
             <AlertTriangle className="size-7 shrink-0" strokeWidth={2.5} />
             <p className="brutal-heading text-lg md:text-xl text-center leading-tight">
-              QUỸ ÂM — CHI VƯỢT NỒI CƠM!
+              Quỹ âm — chi vượt nồi cơm!
             </p>
           </div>
-          <p className="text-center text-sm font-black mt-2">
+          <p className="text-center text-sm font-bold mt-2">
             Thiếu {formatVND(Math.abs(remaining))} so với quỹ đã khai báo. Đóng thêm
             hoặc cập nhật tổng quỹ.
           </p>
@@ -156,12 +147,12 @@ export function TripFundControls({
       {showLowAlert && (
         <div
           role="alert"
-          className="relative border-[4px] border-black bg-red-600 text-white px-4 py-5 brutal-shadow-lg shadow-[4px_4px_0_0_#000] animate-pulse"
+          className="relative border border-white/70 bg-red-600 text-white px-4 py-5 brutal-shadow-lg animate-pulse rounded-lg"
         >
-          <p className="brutal-heading text-lg sm:text-2xl text-center uppercase tracking-wide leading-tight">
-            QUỸ SẮP CẠN — ĐÓNG THÊM TIỀN!
+          <p className="brutal-heading text-lg sm:text-2xl text-center leading-tight">
+            Quỹ sắp cạn — đóng thêm tiền!
           </p>
-          <p className="text-center text-sm font-black mt-3 flex flex-wrap items-center justify-center gap-2">
+          <p className="text-center text-sm font-bold mt-3 flex flex-wrap items-center justify-center gap-2">
             <span>Còn {formatVND(remaining)}</span>
             <span className="opacity-90">
               (ngưỡng cảnh báo &lt; {formatVND(COMMON_FUND_LOW_THRESHOLD_VND)})
@@ -170,20 +161,20 @@ export function TripFundControls({
         </div>
       )}
 
-      <div className="brutal-card border-[3px] border-black bg-white p-3 sm:p-4">
+      <div className="brutal-card px-4 py-3">
         {error && (
-          <p className="mb-3 text-xs font-bold text-red-600 border-2 border-red-600 bg-red-50 px-2 py-1.5 sm:text-sm">
+          <p className="mb-3 text-xs font-bold text-red-600 border border-red-600 bg-red-50 px-2 py-1.5 sm:text-sm rounded-lg">
             {error}
           </p>
         )}
 
-        <div className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <h2 className="brutal-heading text-sm leading-tight sm:text-base min-w-0 flex-1 sm:flex-none">
-            KIỂU THANH TOÁN NHÓM
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="shrink-0 text-sm font-semibold">
+            Cách chia
           </h2>
 
           <div
-            className="grid w-full max-w-[min(100%,288px)] shrink-0 grid-cols-2 border-2 border-black sm:min-w-[240px] sm:max-w-[288px] sm:border-[3px] brutal-shadow-sm overflow-hidden max-sm:basis-full max-sm:max-w-none"
+            className="grid w-full max-w-[17rem] grid-cols-2 gap-1 rounded-full bg-[#123640]/10 p-1"
             role="group"
             aria-label="Kiểu thanh toán nhóm"
           >
@@ -192,10 +183,10 @@ export function TripFundControls({
                 disabled={!canEdit || savingMode}
                 aria-pressed={mode === "splitwise"}
                 className={cn(
-                  "flex min-h-[40px] items-center justify-center gap-1.5 border-r-2 border-black px-2 py-2 text-center transition-colors sm:min-h-[44px] sm:border-r-[3px]",
+                  "flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center transition-colors",
                   mode === "splitwise"
-                    ? "bg-[#FACC15]"
-                    : "bg-white hover:bg-gray-100 active:brutal-pressed"
+                    ? "bg-white brutal-shadow-sm"
+                    : "text-[#123640]/80 hover:bg-white/40"
                 )}
                 onClick={() => {
                   if (mode === "splitwise") return;
@@ -204,7 +195,7 @@ export function TripFundControls({
                 }}
               >
                 <Scale className="size-3.5 shrink-0 sm:size-4" strokeWidth={2.5} />
-                <span className="font-black uppercase text-[10px] leading-none sm:text-xs">
+                <span className="text-xs font-semibold leading-none">
                   Splitwise
                 </span>
               </button>
@@ -213,10 +204,10 @@ export function TripFundControls({
                 disabled={!canEdit || savingMode}
                 aria-pressed={mode === "common_fund"}
                 className={cn(
-                  "flex min-h-[40px] items-center justify-center gap-1.5 px-2 py-2 text-center transition-colors sm:min-h-[44px]",
+                  "flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center transition-colors",
                   mode === "common_fund"
-                    ? "bg-[#A3E635]"
-                    : "bg-white hover:bg-gray-100 active:brutal-pressed"
+                    ? "bg-white brutal-shadow-sm"
+                    : "text-[#123640]/80 hover:bg-white/40"
                 )}
                 onClick={() => {
                   if (mode === "common_fund") return;
@@ -228,7 +219,7 @@ export function TripFundControls({
                   className="size-3.5 shrink-0 sm:size-4"
                   strokeWidth={2.5}
                 />
-                <span className="font-black uppercase text-[10px] leading-none sm:text-xs">
+                <span className="text-xs font-semibold leading-none">
                   Quỹ chung
                 </span>
               </button>
@@ -238,17 +229,17 @@ export function TripFundControls({
         {isCommon && (
           <div className="mt-3 space-y-3">
             <div className="flex min-w-0 items-stretch gap-1.5 sm:gap-2">
-                <div className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 font-black sm:gap-2">
-                  <div className="min-w-0 border-2 border-black bg-[#A3E635]/40 px-1.5 py-2 sm:px-3">
-                    <p className="text-[8px] uppercase leading-tight text-gray-700 sm:text-[10px]">
+                <div className="grid min-w-0 flex-1 grid-cols-3 gap-1.5 font-bold sm:gap-2">
+                  <div className="min-w-0 border border-white/70 bg-[#5EEAD4]/40 px-1.5 py-2 sm:px-3 rounded-lg">
+                    <p className="text-[8px] leading-tight text-gray-700 sm:text-[10px]">
                       Đã đóng quỹ
                     </p>
                     <p className="brutal-heading mt-0.5 break-words text-xs leading-tight sm:text-base">
                       {formatVND(initial)}
                     </p>
                   </div>
-                  <div className="min-w-0 border-2 border-black bg-gray-50 px-1.5 py-2 sm:px-3">
-                    <p className="text-[8px] uppercase leading-tight text-gray-700 sm:text-[10px]">
+                  <div className="min-w-0 border border-white/70 bg-white/40 px-1.5 py-2 sm:px-3 rounded-lg">
+                    <p className="text-[8px] leading-tight text-gray-700 sm:text-[10px]">
                       Đã chi
                     </p>
                     <p className="brutal-heading mt-0.5 break-words text-xs leading-tight sm:text-base">
@@ -257,18 +248,18 @@ export function TripFundControls({
                   </div>
                   <div
                     className={cn(
-                      "min-w-0 border-2 border-black px-1.5 py-2 sm:px-3",
+                      "min-w-0 border border-white/70 px-1.5 py-2 sm:px-3 rounded-lg",
                       remaining < 0 && "bg-orange-200",
                       remaining >= 0 &&
                         remaining < COMMON_FUND_LOW_THRESHOLD_VND &&
                         "bg-red-200",
                       remaining >= COMMON_FUND_LOW_THRESHOLD_VND &&
-                        "bg-[#2563EB] text-white"
+                        "bg-[#0E7490]/70 text-white"
                     )}
                   >
                     <p
                       className={cn(
-                        "text-[8px] font-black uppercase leading-tight sm:text-[10px]",
+                        "text-[8px] font-bold leading-tight sm:text-[10px]",
                         remaining >= COMMON_FUND_LOW_THRESHOLD_VND
                           ? "text-white/90"
                           : "text-gray-700"
@@ -297,12 +288,12 @@ export function TripFundControls({
                         : "Mở chỉnh sửa quỹ"
                     }
                     onClick={() => setFundDetailsOpen((v) => !v)}
-                    className="flex shrink-0 items-center justify-center border-2 border-black bg-white px-1.5 brutal-shadow-sm transition-colors hover:bg-gray-50 sm:px-2"
+                    className="flex shrink-0 items-center justify-center border border-white/70 bg-white/70 px-1.5 brutal-shadow-sm transition-colors hover:bg-white/40 sm:px-2 rounded-lg"
                   >
                     <ChevronDown
                       strokeWidth={3}
                       className={cn(
-                        "size-6 text-black transition-transform sm:size-7",
+                        "size-6 text-[#123640] transition-transform sm:size-7",
                         fundDetailsOpen && "rotate-180"
                       )}
                     />
@@ -313,7 +304,7 @@ export function TripFundControls({
             {canEdit && fundDetailsOpen ? (
               <>
                 <div className="space-y-1">
-                  <Label className="font-black uppercase text-[10px] sm:text-xs">
+                  <Label className="font-bold text-[10px] sm:text-xs">
                     Tổng tiền đã đóng vào quỹ (VND)
                   </Label>
                   <input
@@ -340,7 +331,7 @@ export function TripFundControls({
                   <button
                     type="button"
                     onClick={applySuggestedPerMember}
-                    className="brutal-btn flex-1 bg-[#FACC15] px-3 py-2 text-xs font-black border-[3px] border-black sm:flex-initial"
+                    className="brutal-btn flex-1 bg-[#FDE68A]/70 px-3 py-2 text-xs font-bold border border-white/70 sm:flex-initial rounded-lg"
                   >
                     Gợi ý: {memberCount} người ×{" "}
                     {formatVND(SUGGESTED_FUND_PER_MEMBER_VND)}
@@ -349,10 +340,10 @@ export function TripFundControls({
                     type="button"
                     disabled={savingFund}
                     onClick={() => void saveFundAmount()}
-                    className="brutal-btn-lime inline-flex flex-1 items-center justify-center gap-1.5 border-[3px] border-black px-3 py-2 text-xs font-black disabled:opacity-50 sm:flex-initial"
+                    className="brutal-btn-lime inline-flex flex-1 items-center justify-center gap-1.5 border border-white/70 px-3 py-2 text-xs font-bold disabled:opacity-50 sm:flex-initial rounded-lg"
                   >
                     <Save className="size-4 shrink-0" strokeWidth={2.5} />
-                    {savingFund ? "ĐANG LƯU…" : "LƯU SỐ QUỸ"}
+                    {savingFund ? "Đang lưu…" : "Lưu số quỹ"}
                   </button>
                 </div>
               </>

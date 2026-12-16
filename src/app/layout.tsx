@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Be_Vietnam_Pro, Lexend } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { SWRegister } from "@/components/pwa/sw-register";
 
-const roboto = Roboto({
-  variable: "--font-roboto",
+// Be Vietnam Pro: kiểu chữ thiết kế cho tiếng Việt, dấu rõ và cân.
+const beVietnam = Be_Vietnam_Pro({
+  variable: "--font-app",
   subsets: ["latin", "vietnamese"],
-  weight: ["100", "300", "400", "500", "700", "900"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+// Lexend: nét tròn, dùng cho tiêu đề và các con số lớn.
+const lexend = Lexend({
+  variable: "--font-display",
+  subsets: ["latin", "vietnamese"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://dulich-kappa.vercel.app/"
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://dulichzizu.cv"
   ),
   title: "Du Lịch - Lập Kế Hoạch Chuyến Đi",
   description:
@@ -41,12 +48,12 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${roboto.variable} h-full antialiased`}
+      className={`${beVietnam.variable} ${lexend.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body
         className="min-h-full flex flex-col"
-        style={{ fontFamily: "var(--font-roboto), sans-serif" }}
+        style={{ fontFamily: "var(--font-app), sans-serif" }}
         suppressHydrationWarning
       >
         <SWRegister />

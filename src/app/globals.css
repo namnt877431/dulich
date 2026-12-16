@@ -48,198 +48,290 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  --color-lime: #A3E635;
-  --color-brutal-blue: #60A5FA;
-  --color-brutal-orange: #FB923C;
-  --color-brutal-pink: #F472B6;
-  --color-brutal-yellow: #FACC15;
-  --color-brutal-red: #EF4444;
-  --color-brutal-bg: #F3F4F6;
+  /* Bảng màu "vịnh lúc bình minh" (tên cũ giữ lại để không vỡ class đang dùng) */
+  --color-ink: #123640;
+  --color-lagoon: #2DD4BF;
+  --color-sky: #7DD3FC;
+  --color-sun: #FDE68A;
+  --color-coral: #FDA4AF;
+  --color-lime: #2DD4BF;
+  --color-brutal-blue: #7DD3FC;
+  --color-brutal-orange: #FDBA74;
+  --color-brutal-pink: #F9A8D4;
+  --color-brutal-yellow: #FDE68A;
+  --color-brutal-red: #F87171;
+  --color-brutal-bg: transparent;
 }
 
 :root {
-  --background: #FFFFFF;
-  --foreground: #0a0a0a;
-  --card: #FFFFFF;
-  --card-foreground: #0a0a0a;
-  --popover: #FFFFFF;
-  --popover-foreground: #0a0a0a;
-  --primary: #0a0a0a;
+  --background: #EAF6F5;
+  --foreground: #123640;
+  --card: rgba(255, 255, 255, 0.55);
+  --card-foreground: #123640;
+  --popover: rgba(255, 255, 255, 0.92);
+  --popover-foreground: #123640;
+  --primary: #123640;
   --primary-foreground: #FFFFFF;
-  --secondary: #F3F4F6;
-  --secondary-foreground: #0a0a0a;
-  --muted: #F3F4F6;
-  --muted-foreground: #6b7280;
-  --accent: #A3E635;
-  --accent-foreground: #0a0a0a;
-  --destructive: #EF4444;
-  --border: #0a0a0a;
-  --input: #0a0a0a;
-  --ring: #0a0a0a;
-  --chart-1: #A3E635;
-  --chart-2: #60A5FA;
-  --chart-3: #FB923C;
-  --chart-4: #F472B6;
-  --chart-5: #FACC15;
-  --radius: 0.5rem;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0a0a0a;
-  --sidebar-primary: #0a0a0a;
+  --secondary: rgba(255, 255, 255, 0.5);
+  --secondary-foreground: #123640;
+  --muted: rgba(255, 255, 255, 0.45);
+  --muted-foreground: #4B6670;
+  --accent: #2DD4BF;
+  --accent-foreground: #123640;
+  --destructive: #E5484D;
+  --border: rgba(18, 54, 64, 0.12);
+  --input: rgba(18, 54, 64, 0.16);
+  --ring: #D64C15;
+  --chart-1: #2DD4BF;
+  --chart-2: #7DD3FC;
+  --chart-3: #FDBA74;
+  --chart-4: #F9A8D4;
+  --chart-5: #FDE68A;
+  --radius: 1rem;
+  --sidebar: rgba(255, 255, 255, 0.6);
+  --sidebar-foreground: #123640;
+  --sidebar-primary: #123640;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F3F4F6;
-  --sidebar-accent-foreground: #0a0a0a;
-  --sidebar-border: #0a0a0a;
-  --sidebar-ring: #0a0a0a;
+  --sidebar-accent: rgba(255, 255, 255, 0.5);
+  --sidebar-accent-foreground: #123640;
+  --sidebar-border: rgba(18, 54, 64, 0.12);
+  --sidebar-ring: #14B8A6;
+
+  /* Kính */
+  --glass-bg: rgba(255, 255, 255, 0.34);
+  --glass-bg-strong: rgba(255, 255, 255, 0.66);
+  --glass-edge: rgba(255, 255, 255, 0.78);
+  --glass-blur: blur(22px) saturate(170%);
+  --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.3) 45%, rgba(255, 255, 255, 0.46) 100%);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+  --spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --glass-shadow: var(--glass-rim), 0 22px 48px -26px rgba(110, 48, 16, 0.5);
+  --glass-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 18px -12px rgba(110, 48, 16, 0.4);
+  --glass-shadow-lg: var(--glass-rim), 0 36px 80px -34px rgba(110, 48, 16, 0.6);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    background: #FFE3CB;
+  }
+  body {
+    color: var(--foreground);
+    background: #FFE3CB;
+    position: relative;
+    isolation: isolate;
+  }
+  :focus-visible {
+    outline: 2px solid #D64C15;
+    outline-offset: 2px;
   }
 }
 
+/*
+ * Hệ thống kính. Tên brutal-* giữ lại từ giao diện cũ để không phải đổi
+ * hàng trăm chỗ dùng; nội dung giờ là kính mờ.
+ */
 @utility brutal-shadow {
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
+  box-shadow: var(--glass-shadow);
 }
 
 @utility brutal-shadow-sm {
-  box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1);
+  box-shadow: var(--glass-shadow-sm);
 }
 
 @utility brutal-shadow-lg {
-  box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+  box-shadow: var(--glass-shadow-lg);
 }
 
 @utility brutal-pressed {
-  box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-  transform: translate(4px, 4px);
+  box-shadow: inset 0 2px 6px rgba(18, 54, 64, 0.12);
+  transform: none;
+}
+
+@utility glass {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
 }
 
 @utility brutal-card {
-  border-width: 3px;
-  border-color: black;
-  background-color: white;
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
+  background-color: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 1.75rem;
+  box-shadow: var(--glass-shadow);
 }
 
 @utility brutal-input {
-  border-width: 2px;
-  border-color: black;
-  background-color: white;
-  box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1);
-  transition: all 100ms;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(18, 54, 64, 0.14);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(18, 54, 64, 0.06) inset;
+  transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
   &:focus {
-    box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-    transform: translate(2px, 2px);
     outline: none;
+    background-color: rgba(255, 255, 255, 0.92);
+    border-color: #D64C15;
+    box-shadow: 0 0 0 4px rgba(214, 76, 21, 0.2);
   }
 }
 
 @utility brutal-btn {
-  border-width: 3px;
-  border-color: black;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
-  transition: all 100ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 solid transparent;
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: transform 260ms var(--spring), filter 160ms, box-shadow 200ms, background-color 160ms;
   cursor: pointer;
-  &:active, &:hover {
-    box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-    transform: translate(4px, 4px);
+  &:hover {
+    filter: brightness(1.06);
   }
+  &:active {
+    transform: scale(0.95);
+    transition-duration: 90ms;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  background-color: rgba(255, 255, 255, 0.66);
+  color: var(--color-ink);
+  box-shadow: var(--glass-shadow-sm);
 }
 
 @utility brutal-btn-lime {
-  border-width: 3px;
-  border-color: black;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
-  transition: all 100ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 solid transparent;
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: transform 260ms var(--spring), filter 160ms, box-shadow 200ms, background-color 160ms;
   cursor: pointer;
-  background-color: #A3E635;
-  color: black;
-  &:active, &:hover {
-    box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-    transform: translate(4px, 4px);
+  &:hover {
+    filter: brightness(1.06);
   }
+  &:active {
+    transform: scale(0.95);
+    transition-duration: 90ms;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  background-image: linear-gradient(180deg, #DF5519 0%, #C8420D 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 12px -8px rgba(0, 0, 0, 0.35), 0 14px 28px -14px rgba(200, 66, 13, 0.95);
 }
 
 @utility brutal-btn-blue {
-  border-width: 3px;
-  border-color: black;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
-  transition: all 100ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 solid transparent;
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: transform 260ms var(--spring), filter 160ms, box-shadow 200ms, background-color 160ms;
   cursor: pointer;
-  background-color: #60A5FA;
-  color: black;
-  &:active, &:hover {
-    box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-    transform: translate(4px, 4px);
+  &:hover {
+    filter: brightness(1.06);
   }
+  &:active {
+    transform: scale(0.95);
+    transition-duration: 90ms;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(191, 237, 230, 0.75));
+  color: var(--color-ink);
+  box-shadow: var(--glass-shadow-sm);
 }
 
 @utility brutal-btn-orange {
-  border-width: 3px;
-  border-color: black;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
-  transition: all 100ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 solid transparent;
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: transform 260ms var(--spring), filter 160ms, box-shadow 200ms, background-color 160ms;
   cursor: pointer;
-  background-color: #FB923C;
-  color: black;
-  &:active, &:hover {
-    box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-    transform: translate(4px, 4px);
+  &:hover {
+    filter: brightness(1.06);
   }
+  &:active {
+    transform: scale(0.95);
+    transition-duration: 90ms;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  background-image: linear-gradient(180deg, #1B4B57 0%, #123640 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 12px -8px rgba(0, 0, 0, 0.35), 0 14px 28px -16px rgba(18, 54, 64, 0.95);
 }
 
 @utility brutal-btn-dark {
-  border-width: 3px;
-  border-color: black;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
-  transition: all 100ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.875rem;
+  background-color: rgba(18, 54, 64, 0.88);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: #F0FDFA;
+  font-weight: 600;
+  letter-spacing: 0;
+  box-shadow: 0 12px 24px -14px rgba(18, 54, 64, 0.7);
+  transition: transform 150ms, background-color 150ms;
   cursor: pointer;
-  background-color: black;
-  color: white;
-  &:active, &:hover {
-    box-shadow: 0px 0px 0px 0px rgba(0, 0, 0, 1);
-    transform: translate(4px, 4px);
+  &:hover {
+    background-color: rgba(18, 54, 64, 0.96);
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 }
 
 @utility brutal-badge {
   display: inline-flex;
   align-items: center;
-  border-width: 2px;
-  border-color: black;
-  padding: 2px 8px;
-  font-size: 0.75rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1);
+  gap: 0.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
 }
 
 @utility brutal-heading {
-  font-weight: 900;
-  text-transform: uppercase;
+  font-family: var(--font-display), var(--font-app), sans-serif;
+  font-weight: 600;
   letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--color-ink);
 }
 
 @keyframes brutal-login-overlay-in {
@@ -312,93 +404,336 @@
   animation: brutal-page-panel-in-out 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes login-aurora-float-a {
-  0% {
-    transform: translate3d(-10%, -6%, 0) scale(1);
+/* ── Kính đặc biệt: thấu kính tròn / viên nang, viền sáng dày hơn thẻ thường ── */
+@utility glass-lens {
+  background-color: rgba(255, 255, 255, 0.3);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.2) 48%, rgba(255, 255, 255, 0.45) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  backdrop-filter: blur(16px) saturate(190%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 2px 3px rgba(255, 255, 255, 0.95), inset 0 -10px 20px -12px rgba(255, 150, 90, 0.5),
+    0 24px 50px -28px rgba(110, 48, 16, 0.6);
+}
+
+@utility dock-lens {
+  background-image: linear-gradient(180deg, #DF5519 0%, #C8420D 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -6px 12px -8px rgba(0, 0, 0, 0.35), 0 10px 22px -10px rgba(200, 66, 13, 0.95);
+  transition: transform 460ms var(--spring);
+}
+
+/* Thẻ mặt trời: một thẻ đậm duy nhất trên trang, dành cho con số chính */
+@utility sun-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  color: #FFFFFF;
+  background:
+    radial-gradient(circle at 92% -30%, rgba(255, 214, 160, 0.75) 0, rgba(255, 160, 90, 0.35) 28%, transparent 52%),
+    linear-gradient(160deg, #D64C15 0%, #B93C0A 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.55), 0 26px 50px -26px rgba(150, 50, 10, 0.9);
+}
+
+/* Vé kính: hai khấc tròn ở đường xé, cách đáy 72px (bằng chiều cao cuống vé) */
+@utility ticket {
+  --cut: calc(100% - 72px);
+  position: relative;
+  border-radius: 1.75rem;
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle at 0 var(--cut), transparent 12px, rgba(255, 255, 255, 0.95) 12.5px 13.5px, transparent 14px),
+    radial-gradient(circle at 100% var(--cut), transparent 12px, rgba(255, 255, 255, 0.95) 12.5px 13.5px, transparent 14px),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.42) 50%, rgba(255, 255, 255, 0.58) 100%);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), var(--glass-rim);
+  -webkit-mask:
+    radial-gradient(circle at 0 var(--cut), transparent 12px, #000 12.5px),
+    radial-gradient(circle at 100% var(--cut), transparent 12px, #000 12.5px);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle at 0 var(--cut), transparent 12px, #000 12.5px),
+    radial-gradient(circle at 100% var(--cut), transparent 12px, #000 12.5px);
+  mask-composite: intersect;
+  transition: transform 340ms var(--spring);
+  &:hover {
+    transform: translateY(-6px) rotate(-0.6deg);
   }
-  50% {
-    transform: translate3d(12%, 10%, 0) scale(1.08);
+  & .ticket-plane {
+    transition: left 700ms var(--spring);
   }
-  100% {
-    transform: translate3d(-8%, -4%, 0) scale(1);
+  &:hover .ticket-plane {
+    left: 82%;
   }
 }
 
-@keyframes login-aurora-float-b {
-  0% {
-    transform: translate3d(6%, -12%, 0) scale(1.04);
-  }
-  50% {
-    transform: translate3d(-10%, 8%, 0) scale(0.95);
-  }
-  100% {
-    transform: translate3d(8%, -10%, 0) scale(1.02);
+@utility ticket-stub {
+  background-image: linear-gradient(90deg, rgba(18, 54, 64, 0.38) 50%, transparent 50%);
+  background-size: 12px 1.5px;
+  background-repeat: repeat-x;
+  background-position: 20px 0;
+  background-clip: content-box;
+  background-origin: content-box;
+}
+
+@utility ticket-used {
+  filter: saturate(0.55);
+}
+
+/* ── Ô cửa sổ máy bay (đăng nhập / đăng ký): khung kính dày, mặt kính trong, hai đầu bo tròn ── */
+@utility porthole {
+  border-radius: 12rem;
+  padding: 0.8rem;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.3) 45%, rgba(255, 255, 255, 0.65));
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.95), inset 0 -3px 8px rgba(120, 50, 15, 0.22), 0 40px 80px -36px rgba(110, 48, 16, 0.75);
+}
+
+@utility porthole-pane {
+  border-radius: 11.2rem;
+  padding: 4.25rem 1.6rem 3.75rem;
+  background: linear-gradient(170deg, rgba(255, 250, 244, 0.5), rgba(255, 244, 234, 0.72) 60%, rgba(255, 248, 242, 0.62));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 6px 18px rgba(120, 50, 15, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  @media (width >= 40rem) {
+    padding-inline: 2.1rem;
   }
 }
 
-@keyframes login-aurora-float-c {
-  0% {
-    transform: translate3d(0, 8%, 0) scale(0.96);
-  }
-  50% {
-    transform: translate3d(10%, -12%, 0) scale(1.08);
-  }
-  100% {
-    transform: translate3d(-4%, 10%, 0) scale(1);
-  }
-}
-
-@keyframes login-aurora-hue {
-  0% {
-    filter: hue-rotate(0deg);
-  }
-  50% {
-    filter: hue-rotate(22deg);
-  }
-  100% {
-    filter: hue-rotate(0deg);
-  }
-}
-
-@utility login-aurora-layer {
-  position: absolute;
+@utility glass-input {
+  border: 0;
   border-radius: 9999px;
-  filter: blur(70px);
-  opacity: 0.5;
-  will-change: transform, filter;
-  pointer-events: none;
+  color: var(--color-ink);
+  background-color: rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 2px 5px rgba(120, 50, 15, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: background-color 150ms, box-shadow 150ms;
+  &::placeholder {
+    color: rgba(18, 54, 64, 0.62);
+  }
+  &:focus {
+    outline: none;
+    background-color: #FFFFFF;
+    box-shadow: 0 0 0 3px #D64C15;
+  }
+  &[aria-invalid="true"]:not(:focus) {
+    box-shadow: inset 0 0 0 2px #B42318;
+  }
 }
 
-@utility animate-login-aurora-a {
-  animation: login-aurora-float-a 6s ease-in-out infinite,
-    login-aurora-hue 7s ease-in-out infinite;
+/* Đổi tab trong chuyến đi */
+@utility tab-in {
+  animation: tab-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
-@utility animate-login-aurora-b {
-  animation: login-aurora-float-b 6s ease-in-out infinite,
-    login-aurora-hue 8s ease-in-out infinite reverse;
+@keyframes tab-in {
+  from {
+    transform: translateY(10px);
+  }
 }
 
-@utility animate-login-aurora-c {
-  animation: login-aurora-float-c 6s ease-in-out infinite,
-    login-aurora-hue 9s ease-in-out infinite;
+/* ── Cảnh nền ── */
+@utility bay-sky {
+  background: linear-gradient(180deg, #FF9F63 0%, #FFC296 26%, #FFE3CB 52%, #FFF3E8 70%);
+}
+
+@utility bay-sun {
+  left: 56%;
+  top: 16%;
+  width: 46vmin;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 42% 34%, #FFF1D6 0%, #FFC272 30%, #FB7F36 66%, #E9521B 100%);
+  box-shadow: 0 0 14vmin 4vmin rgba(255, 168, 96, 0.75);
+  animation: bay-float 24s ease-in-out infinite alternate;
+  --dx: -3vmin;
+  --dy: 6vmin;
+}
+
+@utility bay-sun-auth {
+  width: 100vmin;
+  left: calc(50% - 50vmin);
+  top: calc(54dvh - 50vmin);
+  --dx: 0;
+  --dy: 2vmin;
+  @media (width >= 64rem) {
+    width: 92vmin;
+    left: calc(75vw - 46vmin);
+    top: calc(50dvh - 46vmin);
+  }
+}
+
+@utility bay-orb {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.95) 0 6%, transparent 15%),
+    radial-gradient(circle at 70% 82%, rgba(255, 255, 255, 0.6) 0, transparent 34%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.7) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), inset -1vmin -1.6vmin 3vmin rgba(232, 90, 30, 0.35), 0 3vmin 5vmin -2vmin rgba(110, 48, 16, 0.35);
+  animation: bay-float var(--t, 20s) ease-in-out infinite alternate;
+}
+
+@utility bay-wave {
+  animation: bay-slide 48s linear infinite;
+}
+
+@utility bay-plane {
+  offset-rotate: auto;
+  animation: bay-fly 38s linear infinite;
+}
+
+@utility dial-ticks {
+  transform-origin: 130px 130px;
+  animation: bay-spin 120s linear infinite;
+}
+
+@utility rise-in {
+  animation: rise-in 620ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes bay-float {
+  to {
+    transform: translate3d(var(--dx, 0), var(--dy, 0), 0);
+  }
+}
+@keyframes bay-slide {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes bay-fly {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes bay-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay-sun,
+  .bay-orb,
+  .bay-wave,
+  .dial-ticks,
+  .rise-in,
+  .tab-in {
+    animation: none;
+  }
+  .bay-plane {
+    animation: none;
+    offset-distance: 38%;
+  }
+  .ticket,
+  .ticket .ticket-plane,
+  .dock-lens {
+    transition: none;
+  }
+}
+
+/* Điện thoại: danh sách dài nhiều thẻ, làm mờ nền động liên tục rất tốn GPU → kính đục hơn, không blur */
+@media (max-width: 640px) {
+  .brutal-card {
+    --glass-bg: rgba(255, 250, 245, 0.72);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+input[type="checkbox"] {
+  accent-color: #D64C15;
+}
+
+/* Hộp thoại cần đọc kỹ: kính đục */
+[data-slot="dialog-content"] {
+  background-color: rgba(255, 250, 245, 0.9) !important;
 }
 
 .leaflet-container,
 .leaflet-popup-content-wrapper,
 .leaflet-popup-content,
 .leaflet-tooltip {
-  font-family: var(--font-roboto), "Roboto", sans-serif !important;
+  font-family: var(--font-app), sans-serif !important;
 }
 
-.route-label-tooltip.leaflet-tooltip {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  margin: 0;
+/* Bản đồ Leaflet trong khung kính */
+.leaflet-container {
+  border-radius: 1.75rem;
+  background: rgba(255, 255, 255, 0.5);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 32px -16px rgba(18, 54, 64, 0.4);
 }
 
-.route-label-tooltip.leaflet-tooltip::before {
-  display: none;
+/* Bản đồ chuyến đi: nền dịu lại để đường đi và các điểm nổi lên */
+.trip-map .leaflet-tile-pane {
+  filter: saturate(0.55) sepia(0.14) brightness(1.04);
+}
+.trip-map .leaflet-control-zoom {
+  overflow: hidden;
+  border: 0;
+  border-radius: 9999px;
+  box-shadow: 0 10px 24px -10px rgba(18, 54, 64, 0.5);
+}
+.trip-map .leaflet-control-zoom a {
+  width: 2.5rem;
+  height: 2.5rem;
+  line-height: 2.5rem;
+  color: #123640;
+  background: rgba(255, 250, 245, 0.95);
+}
+.trip-map .leaflet-bottom .leaflet-control-attribution {
+  margin: 0 1.1rem 0.35rem 0;
+  padding: 0 0.5rem;
+  border-radius: 9999px;
+  background: rgba(255, 250, 245, 0.85);
+}
+@media (max-width: 767px) {
+  .trip-map .leaflet-control-zoom {
+    display: none;
+  }
+}
+
+/* Kính nổi trên bản đồ: nền ảnh rối nên cần đục hơn kính thường */
+.map-glass {
+  background-color: rgba(255, 250, 245, 0.78);
+}
+
+.map-pin {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid #FFFFFF;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  background: #123640;
+  font: 600 0.875rem/1 var(--font-display), sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 14px -5px rgba(18, 54, 64, 0.65);
+}
+.map-pin[data-status="past"] {
+  background: #6F8990;
+}
+.map-pin[data-status="active"],
+.map-pin[data-selected="true"] {
+  background: #D64C15;
+}
+.leaflet-marker-icon .map-pin[data-selected="true"] {
+  width: 2.875rem;
+  height: 2.875rem;
+  font-size: 1.05rem;
 }

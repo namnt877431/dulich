@@ -4,7 +4,9 @@ export type ParsedGoogleMaps = {
   placeName: string | null;
 };
 
-const COORD_PAIR_REGEX = /(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/;
+/** Cả chuỗi phải là tọa độ: "Bé Ni 2, 228 Võ Nguyên Giáp" là tên quán và số nhà, không phải (2, 228). */
+const COORD_PAIR_REGEX =
+  /^\s*(?:loc:)?\s*(-?\d{1,2}(?:\.\d+)?)(?:\s*,\s*|\s+)(-?\d{1,3}(?:\.\d+)?)\s*(?:\(.*\))?\s*$/;
 
 /** True when the whole string looks like "lat,lng" (not a street address with stray numbers). */
 export function isLikelyLatLngPair(text: string): boolean {
@@ -21,9 +23,26 @@ export function isLikelyLatLngPair(text: string): boolean {
   );
 }
 
+const MAPS_URL_IN_TEXT_REGEX =
+  /(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.|maps\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)[^\s<>"']*/i;
+
+/**
+ * App điện thoại hay chia sẻ cả đoạn "Tên quán\nĐịa chỉ\nhttps://maps.app.goo.gl/…"
+ * → tách riêng URL Google Maps. Trả null nếu không có.
+ */
+export function extractGoogleMapsUrlFromText(raw: string): string | null {
+  const m = raw.match(MAPS_URL_IN_TEXT_REGEX);
+  if (!m) return null;
+  return m[0].replace(/[).,;!?]+$/, "");
+}
+
 export function normalizeGoogleMapsInput(raw: string): string {
-  const t = raw.trim();
+  let t = raw.trim();
   if (!t) return t;
+  if (/\s/.test(t)) {
+    const found = extractGoogleMapsUrlFromText(t);
+    if (found) t = found;
+  }
   if (!/^https?:\/\//i.test(t)) return `https://${t}`;
   return t;
 }
@@ -359,7 +378,7 @@ function extractPlaceName(url: string): string | null {
 function parseCoordPair(value: string | null) {
   if (!value) return null;
   const m = value.match(COORD_PAIR_REGEX);
-  if (!m) return null;
+  if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return null;
   return { latitude: m[1], longitude: m[2] };
 }
 

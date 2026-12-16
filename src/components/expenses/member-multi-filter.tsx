@@ -60,7 +60,7 @@ export function MemberMultiFilter({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="inline-flex max-w-full items-center gap-1 border-2 border-black bg-white px-2 py-1 text-[10px] font-black uppercase shadow-[2px_2px_0_0_#000] outline-none transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none sm:text-xs"
+        className="inline-flex max-w-full items-center gap-1 border border-white/70 bg-white/70 px-2 py-1 text-[10px] font-bold outline-none transition-all sm:text-xs rounded-lg"
       >
         <Filter className="size-3.5 shrink-0" strokeWidth={2.5} />
         <span className="truncate">
@@ -70,7 +70,7 @@ export function MemberMultiFilter({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[220px]">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-wide text-gray-600">
+          <DropdownMenuLabel className="text-[10px] font-bold text-gray-600">
             {label}
           </DropdownMenuLabel>
           <DropdownMenuItem

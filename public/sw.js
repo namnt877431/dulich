@@ -3,7 +3,7 @@
  * - Provides basic caching for same-origin GET requests
  */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `dulich-cache-${VERSION}`;
 
 self.addEventListener("install", (event) => {
@@ -29,33 +29,60 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Only cache same-origin requests
+  // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
+  // Never intercept dynamic data: API (incl. SSE realtime), RSC payloads, Server Actions.
+  const accept = req.headers.get("accept") || "";
+  if (
+    url.pathname.startsWith("/api/") ||
+    accept.includes("text/event-stream") ||
+    req.headers.has("rsc") ||
+    url.searchParams.has("_rsc")
+  ) {
+    return;
+  }
+
+  // Pages: network first (always fresh data / auth state), cache only as offline fallback.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(req);
+          if (fresh.ok) {
+            const cache = await caches.open(CACHE);
+            cache.put(req, fresh.clone()).catch(() => {});
+          }
+          return fresh;
+        } catch {
+          const cached = await caches.match(req);
+          return cached || Response.error();
+        }
+      })()
+    );
+    return;
+  }
+
+  // Static assets: cache first.
   event.respondWith(
     (async () => {
       const cached = await caches.match(req);
       if (cached) return cached;
 
-      // Network first, then cache
       const fresh = await fetch(req);
       const contentType = fresh.headers.get("content-type") || "";
-      // Cache only html/css/js/image/svg/text to avoid large binaries
       if (
-        contentType.includes("text") ||
-        contentType.includes("javascript") ||
-        contentType.includes("css") ||
-        contentType.includes("svg") ||
-        contentType.includes("image")
+        fresh.ok &&
+        (contentType.includes("javascript") ||
+          contentType.includes("css") ||
+          contentType.includes("svg") ||
+          contentType.includes("image") ||
+          contentType.includes("font"))
       ) {
         const cache = await caches.open(CACHE);
         cache.put(req, fresh.clone()).catch(() => {});
       }
       return fresh;
-    })().catch(() => {
-      // If network fails, fallback to cache (if any)
-      return caches.match(req);
-    })
+    })().catch(() => caches.match(req))
   );
 });
-

@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createClient } from "@/lib/supabase/client";
+import { inviteMemberAction } from "@/app/actions/members";
 import type { TripMember } from "@/lib/types/database";
 
 interface InviteMemberDialogProps {
@@ -46,43 +46,10 @@ export function InviteMemberDialog({
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
+    const { error: inviteError } = await inviteMemberAction(tripId, email, role);
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("email", email.trim().toLowerCase())
-      .single();
-
-    if (profileError || !profile) {
-      setError("Không tìm thấy người dùng với email này.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: existing } = await supabase
-      .from("trip_members")
-      .select("id")
-      .eq("trip_id", tripId)
-      .eq("user_id", profile.id)
-      .single();
-
-    if (existing) {
-      setError("Người dùng này đã là thành viên.");
-      setLoading(false);
-      return;
-    }
-
-    const { error: insertError } = await supabase
-      .from("trip_members")
-      .insert({
-        trip_id: tripId,
-        user_id: profile.id,
-        role,
-      });
-
-    if (insertError) {
-      setError("Mời thành viên thất bại. Vui lòng thử lại.");
+    if (inviteError) {
+      setError(inviteError.message);
       setLoading(false);
       return;
     }
@@ -99,22 +66,22 @@ export function InviteMemberDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger nativeButton={false} render={<div />}>{children}</DialogTrigger>
       <DialogContent
-        className="brutal-card border-[3px] border-black rounded-none sm:max-w-md p-0 ring-0"
+        className="brutal-card border border-white/70 rounded-xl sm:max-w-md p-0 ring-0"
         showCloseButton={false}
       >
-        <DialogHeader className="border-b-[3px] border-black bg-[#60A5FA] p-3 sm:p-4">
+        <DialogHeader className="border-b border-white/70 bg-[#7DD3FC]/70 p-3 sm:p-4">
           <DialogTitle className="brutal-heading text-xl flex items-center gap-2">
             <UserPlus className="size-5" strokeWidth={2.5} />
-            MỜI THÀNH VIÊN
+            Mời thành viên
           </DialogTitle>
-          <DialogDescription className="text-black/70 font-medium">
+          <DialogDescription className="text-[#123640]/70 font-medium">
             Thêm thành viên qua địa chỉ email.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 p-3 sm:p-4">
           <div>
-            <label className="block text-xs font-black uppercase mb-1.5">
+            <label className="block text-xs font-bold mb-1.5">
               Địa chỉ email
             </label>
             <div className="relative">
@@ -136,7 +103,7 @@ export function InviteMemberDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-black uppercase mb-1.5">
+            <label className="block text-xs font-bold mb-1.5">
               Vai trò
             </label>
             <Select value={role} onValueChange={(val) => val && setRole(val as TripMember["role"])}>
@@ -151,7 +118,7 @@ export function InviteMemberDialog({
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 bg-red-50 border-2 border-red-400 p-3 text-sm text-red-700 font-bold">
+            <div className="flex items-center gap-2 bg-red-50 border border-red-400 p-3 text-sm text-red-700 font-bold rounded-lg">
               <AlertCircle className="size-4 shrink-0" strokeWidth={2.5} />
               {error}
             </div>
@@ -168,13 +135,13 @@ export function InviteMemberDialog({
               ) : (
                 <UserPlus className="size-4" strokeWidth={2.5} />
               )}
-              {loading ? "ĐANG MỜI..." : "MỜI"}
+              {loading ? "Đang mời..." : "Mời"}
             </button>
             <button
               onClick={() => setOpen(false)}
               className="brutal-btn-dark h-10 px-4 text-sm"
             >
-              HỦY
+              Hủy
             </button>
           </div>
         </div>

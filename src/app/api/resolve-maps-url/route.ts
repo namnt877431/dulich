@@ -7,6 +7,8 @@ import {
   normalizeGoogleMapsInput,
   parseGoogleMapsUrl,
 } from "@/lib/utils/google-maps";
+import { findSharedPlace } from "@/lib/services/shared-place";
+import { approxLatLngFromMapsUrl } from "@/lib/utils/maps-feature-id";
 
 const GOOGLE_PAGE_FETCH_MS = 20_000;
 const NOMINATIM_FETCH_MS = 8_000;
@@ -16,8 +18,8 @@ const GEOCODE_MAX_TRIES_NOMINATIM_BRIDGE = 12;
 const NOMINATIM_LOW_IMPORTANCE_THRESHOLD = 0.5;
 /** HTML đôi khi nhúng sai điểm; tin Nominatim từ q= nếu lệch xa (km). */
 const GEOCODE_HTML_RECONCILE_KM = 35;
-/** Chỉ tọa độ lấy trực tiếp từ URL/HTML — không Nominatim (đoán). */
-const STRICT_FAST_TOTAL_MS = 3_000;
+/** Tọa độ từ URL/HTML hoặc Vietmap (theo q=) — không Nominatim (đoán). */
+const STRICT_FAST_TOTAL_MS = 6_000;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -168,12 +170,16 @@ type StrictFastOk = {
   longitude: string;
   placeName: string | null;
   resolvedUrl: string;
-  source: "url" | "html";
+  source: "url" | "html" | "vietmap";
+  /** Vị trí có thể lệch, cần người dùng nhìn lại trên bản đồ */
+  approximate?: boolean;
 };
 
 type StrictFastFail = {
   ok: false;
   resolvedUrl?: string;
+  /** Không có vị trí nhưng vẫn đọc được tên */
+  placeName?: string | null;
   reason: "timeout" | "no_direct_coords" | "aborted";
 };
 
@@ -221,6 +227,34 @@ async function resolveStrictFast(
         placeName: finalData.placeName,
         resolvedUrl,
         source: "url",
+      };
+    }
+
+    // Link share từ app điện thoại: chỉ có q= (tên + địa chỉ) + ftid, không tọa độ.
+    // Tọa độ nhúng trong HTML khi đó là vị trí theo IP của server → không dùng.
+    const textQ = extractTextSearchQueryFromMapsUrl(resolvedUrl);
+    if (textQ) {
+      const spot = await findSharedPlace(
+        textQ,
+        approxLatLngFromMapsUrl(resolvedUrl),
+        signal
+      );
+      if (spot) {
+        return {
+          ok: true,
+          latitude: spot.lat.toFixed(6),
+          longitude: spot.lng.toFixed(6),
+          placeName: textQ.split(",")[0]?.trim() || null,
+          resolvedUrl,
+          source: "vietmap",
+          approximate: spot.approximate,
+        };
+      }
+      return {
+        ok: false,
+        resolvedUrl,
+        placeName: textQ.split(",")[0]?.trim() || null,
+        reason: signal.aborted ? "timeout" : "no_direct_coords",
       };
     }
 
@@ -534,6 +568,7 @@ export async function POST(req: Request) {
           {
             ok: false,
             ...(r.resolvedUrl ? { resolvedUrl: r.resolvedUrl } : {}),
+            placeName: r.placeName ?? null,
             reason: r.reason,
           },
           { status: 200 }
@@ -546,6 +581,7 @@ export async function POST(req: Request) {
         placeName: r.placeName,
         resolvedUrl: r.resolvedUrl,
         source: r.source,
+        approximate: r.approximate === true,
       });
     }
 
