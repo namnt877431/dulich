@@ -12,7 +12,7 @@ FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # Không phải bí mật: domain công khai, dùng cho metadataBase / link chia sẻ.
-ARG NEXT_PUBLIC_SITE_URL=https://dulich.23-132-252-126.sslip.io
+ARG NEXT_PUBLIC_SITE_URL=https://dulichzizu.cv
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
