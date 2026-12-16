@@ -222,7 +222,7 @@ export function AddExpenseDialog({
 
           {isCommonFund && (
             <div className="border border-white/70 bg-[#7DD3FC]/20 p-3 brutal-shadow-sm rounded-lg">
-              <p className="text-xs font-bold text-[#0F2A33]">
+              <p className="text-xs font-bold text-[#123640]">
                 Quỹ chung
               </p>
               <p className="text-sm font-bold mt-1 text-gray-800">
@@ -408,7 +408,7 @@ export function AddExpenseDialog({
                       className={cn(
                         "flex items-center gap-2 p-2 border border-white/70 cursor-pointer transition-all duration-100 select-none rounded-lg",
                         checked
-                          ? "bg-[#5EEAD4]/70 brutal-shadow-sm"
+                          ? "bg-[#FFD9BF] brutal-shadow-sm"
                           : "bg-white/40 hover:bg-white/90"
                       )}
                     >
@@ -416,7 +416,7 @@ export function AddExpenseDialog({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleMember(m.user_id)}
-                        className="size-4 accent-black"
+                        className="size-4"
                       />
                       <span className="text-sm font-bold truncate">
                         {m.profiles.display_name}

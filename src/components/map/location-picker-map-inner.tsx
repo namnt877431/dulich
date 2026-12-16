@@ -189,7 +189,7 @@ export function LocationPickerMapInner({
       <div className="relative z-[5000]">
         <div className="relative flex items-center">
           <Search
-            className="absolute left-2.5 text-[#0F2A33] pointer-events-none"
+            className="absolute left-2.5 text-[#123640] pointer-events-none"
             size={14}
             strokeWidth={2.5}
           />

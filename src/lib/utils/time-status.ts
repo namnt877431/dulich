@@ -1,3 +1,5 @@
+import { addDaysToKey, vnDateKey, vnMinutes } from "@/lib/utils/vn-time";
+
 export type TimeStatus = "upcoming" | "active" | "past";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -22,13 +24,6 @@ export function getStatusColor(status: TimeStatus): string {
   return STATUS_COLORS[status];
 }
 
-function toLocalDateStr(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 const WEEKDAY_NAMES = [
   "Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7",
 ];
@@ -43,38 +38,26 @@ export function getDayDateLabel(dayNumber: number, tripStartDate: string): strin
   return `${weekday}, ${dd}/${mm}/${yyyy}`;
 }
 
+/** Tính theo giờ Việt Nam; truyền `now` để server và trình duyệt ra cùng kết quả. */
 export function getItemTimeStatus(
   dayNumber: number,
   startTime: string | null,
   endTime: string | null,
-  tripStartDate: string
+  tripStartDate: string,
+  now: number = Date.now()
 ): TimeStatus {
-  const now = new Date();
-
-  const [sy, sm, sd] = tripStartDate.split("-").map(Number);
-  const itemDate = new Date(sy, sm - 1, sd + dayNumber - 1);
-
-  const itemDateStr = toLocalDateStr(itemDate);
-  const todayStr = toLocalDateStr(now);
-
-  if (itemDateStr > todayStr) return "upcoming";
-  if (itemDateStr < todayStr) return "past";
-
+  const itemDate = addDaysToKey(tripStartDate, dayNumber - 1);
+  const today = vnDateKey(now);
+  if (itemDate > today) return "upcoming";
+  if (itemDate < today) return "past";
   if (!startTime && !endTime) return "active";
 
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-
-  if (startTime) {
-    const [sh, smin] = startTime.split(":").map(Number);
-    const startMinutes = sh * 60 + smin;
-    if (nowMinutes < startMinutes) return "upcoming";
-  }
-
-  if (endTime) {
-    const [eh, emin] = endTime.split(":").map(Number);
-    const endMinutes = eh * 60 + emin;
-    if (nowMinutes > endMinutes) return "past";
-  }
-
+  const minutesOf = (time: string) => {
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const current = vnMinutes(now);
+  if (startTime && current < minutesOf(startTime)) return "upcoming";
+  if (endTime && current > minutesOf(endTime)) return "past";
   return "active";
 }

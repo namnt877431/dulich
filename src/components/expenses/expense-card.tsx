@@ -1,36 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { format } from "date-fns";
-import {
-  ChevronDown,
-  ChevronUp,
-  Trash2,
-  CreditCard,
-  Users,
-} from "lucide-react";
+import { Check, ChevronDown, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { expenseCategory } from "@/lib/constants/categories";
 import type { ExpenseWithSplits } from "@/lib/types/database";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
-
-const CATEGORY_COLORS: Record<string, string> = {
-  transport: "bg-[#7DD3FC]/70",
-  accommodation: "bg-[#FDBA74]/70",
-  food: "bg-[#F9A8D4]/70",
-  activity: "bg-[#5EEAD4]/70",
-  shopping: "bg-[#FDE68A]/70",
-  other: "bg-white/70",
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  transport: "Di chuyển",
-  accommodation: "Chỗ ở",
-  food: "Ẩm thực",
-  activity: "Hoạt động",
-  shopping: "Mua sắm",
-  other: "Khác",
-};
 
 function formatVND(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(Math.round(amount)) + " ₫";
@@ -38,74 +13,105 @@ function formatVND(amount: number): string {
 
 interface ExpenseCardProps {
   expense: ExpenseWithSplits;
+  currentUserId: string | null;
+  /** Bỏ trống nếu người xem không được xóa khoản này */
   onDelete?: (id: string) => void | Promise<void>;
 }
 
-export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
+/** Một dòng khoản chi; chạm để mở phần chia và nút xóa. */
+export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const payer = expense.profiles;
-  const initials = payer.display_name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const category = expenseCategory(expense.category);
+  const Icon = category.icon;
+  const splits = expense.expense_splits;
+  // Phần của chính người trả không phải là nợ
+  const debts = splits.filter((s) => s.user_id !== expense.payer_id);
+  const allPaid = debts.length > 0 && debts.every((s) => s.is_settled);
+  const nameOf = (userId: string, name: string) =>
+    userId === currentUserId ? "Bạn" : name;
 
   return (
-    <div className="brutal-card p-3 sm:p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span
-              className={cn(
-                "brutal-badge",
-                CATEGORY_COLORS[expense.category] ?? CATEGORY_COLORS.other
-              )}
-            >
-              {CATEGORY_LABELS[expense.category] ?? expense.category}
-            </span>
-            <span className="text-xs text-gray-500 font-bold">
-              {format(new Date(expense.created_at), "dd/MM/yyyy")}
-            </span>
-          </div>
-
-          <h3 className="brutal-heading text-lg truncate">{expense.title}</h3>
-
-          <p className="brutal-heading text-2xl mt-1">
+    <li>
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/30"
+      >
+        <span
+          title={category.label}
+          className={cn(
+            "grid size-10 shrink-0 place-items-center rounded-full",
+            category.bg
+          )}
+        >
+          <Icon className="size-[1.1rem]" strokeWidth={2} aria-hidden />
+          <span className="sr-only">{category.label}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{expense.title}</span>
+          <span className="block truncate text-xs text-[#123640]/75">
+            {nameOf(expense.payer_id, expense.profiles.display_name)} trả
+            {splits.length > 0 ? `, chia ${splits.length}` : ""}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="brutal-heading block tabular-nums">
             {formatVND(expense.amount)}
-          </p>
-
-          <div className="flex items-center gap-2 mt-2">
-            <Avatar size="sm">
-              {payer.avatar_url && <AvatarImage src={payer.avatar_url} />}
-              <AvatarFallback className="text-[10px] font-bold border border-white/70">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-sm font-bold">
-              <CreditCard className="inline size-3.5 mr-1" strokeWidth={2.5} />
-              {payer.display_name}
+          </span>
+          {allPaid ? (
+            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[#0F665C]">
+              <Check className="size-3" strokeWidth={3} aria-hidden />
+              Đã trả đủ
             </span>
-          </div>
-        </div>
+          ) : null}
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-4 shrink-0 text-[#123640]/60 transition-transform motion-reduce:transition-none",
+            expanded && "rotate-180"
+          )}
+          strokeWidth={2.5}
+          aria-hidden
+        />
+      </button>
 
-        <div className="flex flex-col gap-2">
-          {onDelete && (
+      {expanded ? (
+        <div className="pb-4 pl-[4.25rem] pr-4 text-sm">
+          {expense.notes ? (
+            <p className="mb-2 break-words text-[#123640]/80">{expense.notes}</p>
+          ) : null}
+          <ul className="space-y-1.5">
+            {splits.map((split) => (
+              <li key={split.id} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  {nameOf(split.user_id, split.profiles.display_name)}
+                  {split.user_id === expense.payer_id ? (
+                    <span className="text-[#123640]/70"> (người trả)</span>
+                  ) : split.is_settled ? (
+                    <span className="text-[#0F665C]"> đã trả</span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 tabular-nums">{formatVND(split.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          {onDelete ? (
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="brutal-btn bg-red-100 p-2 text-red-600 border rounded-lg"
-              aria-label="Xóa chi phí"
+              className="brutal-btn mt-3 min-h-9 gap-1.5 px-3 text-xs !text-[#B42318]"
             >
-              <Trash2 className="size-4" strokeWidth={2.5} />
+              <Trash2 className="size-3.5" strokeWidth={2} aria-hidden />
+              Xóa chi phí
             </button>
-          )}
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
-      {onDelete && (
+      {onDelete ? (
         <ConfirmDeleteDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
@@ -114,71 +120,7 @@ export function ExpenseCard({ expense, onDelete }: ExpenseCardProps) {
           confirmLabel="Xóa chi phí"
           onConfirm={() => onDelete(expense.id)}
         />
-      )}
-
-      {expense.expense_splits.length > 0 && (
-        <>
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="flex items-center gap-1 mt-3 text-xs font-bold text-gray-600 hover:text-[#0F2A33] transition-colors"
-          >
-            <Users className="size-3.5" strokeWidth={2.5} />
-            {expense.expense_splits.length} chia
-            {expanded ? (
-              <ChevronUp className="size-3.5" strokeWidth={2.5} />
-            ) : (
-              <ChevronDown className="size-3.5" strokeWidth={2.5} />
-            )}
-          </button>
-
-          {expanded && (
-            <div className="mt-2 space-y-1.5 border-t border-white/70 pt-2">
-              {expense.expense_splits.map((split) => {
-                const splitInitials = split.profiles.display_name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2);
-
-                return (
-                  <div
-                    key={split.id}
-                    className={cn(
-                      "flex items-center justify-between p-2 border border-white/70 rounded-lg",
-                      split.is_settled ? "bg-green-100" : "bg-white/40"
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Avatar size="sm">
-                        {split.profiles.avatar_url && (
-                          <AvatarImage src={split.profiles.avatar_url} />
-                        )}
-                        <AvatarFallback className="text-[10px] font-bold border border-white/70">
-                          {splitInitials}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-sm font-bold">
-                        {split.profiles.display_name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm">
-                        {formatVND(split.amount)}
-                      </span>
-                      {split.is_settled && (
-                        <span className="brutal-badge bg-[#99F6E4]/80 text-[10px]">
-                          Đã thanh toán
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+      ) : null}
+    </li>
   );
 }

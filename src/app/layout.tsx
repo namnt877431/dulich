@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Be_Vietnam_Pro, Lexend } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { SWRegister } from "@/components/pwa/sw-register";
@@ -9,6 +9,12 @@ const beVietnam = Be_Vietnam_Pro({
   variable: "--font-app",
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700", "800"],
+});
+
+// Lexend: nét tròn, dùng cho tiêu đề và các con số lớn.
+const lexend = Lexend({
+  variable: "--font-display",
+  subsets: ["latin", "vietnamese"],
 });
 
 export const metadata: Metadata = {
@@ -42,7 +48,7 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${beVietnam.variable} h-full antialiased`}
+      className={`${beVietnam.variable} ${lexend.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body

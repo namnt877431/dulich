@@ -161,20 +161,20 @@ export function TripFundControls({
         </div>
       )}
 
-      <div className="brutal-card border border-white/70 bg-white/70 p-3 sm:p-4 rounded-lg">
+      <div className="brutal-card px-4 py-3">
         {error && (
           <p className="mb-3 text-xs font-bold text-red-600 border border-red-600 bg-red-50 px-2 py-1.5 sm:text-sm rounded-lg">
             {error}
           </p>
         )}
 
-        <div className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <h2 className="brutal-heading text-sm leading-tight sm:text-base min-w-0 flex-1 sm:flex-none">
-            Kiểu thanh toán nhóm
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="shrink-0 text-sm font-semibold">
+            Cách chia
           </h2>
 
           <div
-            className="grid w-full max-w-[min(100%,288px)] shrink-0 grid-cols-2 border border-white/70 sm:min-w-[240px] sm:max-w-[288px] sm:border brutal-shadow-sm overflow-hidden max-sm:basis-full max-sm:max-w-none rounded-lg"
+            className="grid w-full max-w-[17rem] grid-cols-2 gap-1 rounded-full bg-[#123640]/10 p-1"
             role="group"
             aria-label="Kiểu thanh toán nhóm"
           >
@@ -183,10 +183,10 @@ export function TripFundControls({
                 disabled={!canEdit || savingMode}
                 aria-pressed={mode === "splitwise"}
                 className={cn(
-                  "flex min-h-[40px] items-center justify-center gap-1.5 border-r border-white/70 px-2 py-2 text-center transition-colors sm:min-h-[44px] sm:border-r",
+                  "flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center transition-colors",
                   mode === "splitwise"
-                    ? "bg-[#FDE68A]/70"
-                    : "bg-white/70 hover:bg-white/90 active:brutal-pressed"
+                    ? "bg-white brutal-shadow-sm"
+                    : "text-[#123640]/80 hover:bg-white/40"
                 )}
                 onClick={() => {
                   if (mode === "splitwise") return;
@@ -195,7 +195,7 @@ export function TripFundControls({
                 }}
               >
                 <Scale className="size-3.5 shrink-0 sm:size-4" strokeWidth={2.5} />
-                <span className="font-bold text-[10px] leading-none sm:text-xs">
+                <span className="text-xs font-semibold leading-none">
                   Splitwise
                 </span>
               </button>
@@ -204,10 +204,10 @@ export function TripFundControls({
                 disabled={!canEdit || savingMode}
                 aria-pressed={mode === "common_fund"}
                 className={cn(
-                  "flex min-h-[40px] items-center justify-center gap-1.5 px-2 py-2 text-center transition-colors sm:min-h-[44px]",
+                  "flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center transition-colors",
                   mode === "common_fund"
-                    ? "bg-[#5EEAD4]/70"
-                    : "bg-white/70 hover:bg-white/90 active:brutal-pressed"
+                    ? "bg-white brutal-shadow-sm"
+                    : "text-[#123640]/80 hover:bg-white/40"
                 )}
                 onClick={() => {
                   if (mode === "common_fund") return;
@@ -219,7 +219,7 @@ export function TripFundControls({
                   className="size-3.5 shrink-0 sm:size-4"
                   strokeWidth={2.5}
                 />
-                <span className="font-bold text-[10px] leading-none sm:text-xs">
+                <span className="text-xs font-semibold leading-none">
                   Quỹ chung
                 </span>
               </button>
@@ -293,7 +293,7 @@ export function TripFundControls({
                     <ChevronDown
                       strokeWidth={3}
                       className={cn(
-                        "size-6 text-[#0F2A33] transition-transform sm:size-7",
+                        "size-6 text-[#123640] transition-transform sm:size-7",
                         fundDetailsOpen && "rotate-180"
                       )}
                     />

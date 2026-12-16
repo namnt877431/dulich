@@ -145,10 +145,10 @@ export function PocketGuideExport({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="brutal-btn px-3 py-2 text-xs font-bold border border-white/70 bg-[#FDE68A]/70 brutal-shadow-sm hover:brutal-pressed inline-flex items-center gap-2 rounded-lg"
+        className="glass-lens inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold"
         title="Lưu ảnh tóm tắt khi mất mạng"
       >
-        <ImageDown className="h-4 w-4" strokeWidth={2.5} />
+        <ImageDown className="size-4" strokeWidth={2} aria-hidden />
         Xuất ảnh tóm tắt
       </button>
 

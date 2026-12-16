@@ -196,13 +196,3 @@ export async function vietmapPlace(
     return null;
   }
 }
-
-/** Tìm 1 địa điểm từ chuỗi tên + địa chỉ (vd. q= của link share Google Maps). */
-export async function vietmapGeocodeText(
-  text: string,
-  opts: { signal?: AbortSignal; timeoutMs?: number } = {}
-): Promise<VietmapPlace | null> {
-  const hits = await vietmapAutocomplete(text, opts);
-  if (hits.length === 0) return null;
-  return vietmapPlace(hits[0].refId, opts);
-}

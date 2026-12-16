@@ -1,131 +1,288 @@
 "use client";
 
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { Plus } from "lucide-react";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Car, Check, EllipsisVertical, Navigation, Pencil, Plus, Trash2 } from "lucide-react";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { placeCategory } from "@/lib/constants/categories";
+import { describeLegs, type RouteLeg } from "@/lib/hooks/use-route-legs";
 import type { ItineraryItem } from "@/lib/types/database";
-import type { RouteSegment } from "@/lib/services/osrm";
-import { getItemTimeStatus, getDayDateLabel } from "@/lib/utils/time-status";
-import { ItineraryItemCard } from "./itinerary-item-card";
-import { RouteConnector } from "./route-connector";
+import { cn } from "@/lib/utils";
+import { googleMapsNavigationHref } from "@/lib/utils/google-maps";
+import { getDayDateLabel, getItemTimeStatus, type TimeStatus } from "@/lib/utils/time-status";
 
-const DAY_COLORS = [
-  "bg-[#5EEAD4]/70",
-  "bg-[#7DD3FC]/70",
-  "bg-[#FDBA74]/70",
-  "bg-[#F9A8D4]/70",
-  "bg-[#FDE68A]/70",
-];
-
-export interface RouteMap {
-  [key: string]: { route: RouteSegment | null; loading: boolean };
-}
+/** Id vùng thả của một ngày trống: `day-3` */
+export const DAY_DROP_PREFIX = "day-";
 
 interface ItineraryDayProps {
-  dayNumber: number;
+  day: number;
   items: ItineraryItem[];
-  routeMap: RouteMap;
-  tripStartDate: string;
-  prevDayLastItemId?: string;
-  onAddItem: (dayNumber: number) => void;
-  onDeleteItem: (id: string) => void | Promise<void>;
-  onUpdateItem: (item: ItineraryItem) => void;
+  legs: RouteLeg[];
+  startDate: string;
+  now: number;
+  canEdit: boolean;
+  onAdd: (day: number) => void;
+  onEdit: (item: ItineraryItem) => void;
+  onDelete: (id: string) => void | Promise<void>;
 }
 
 export function ItineraryDay({
-  dayNumber,
+  day,
   items,
-  routeMap,
-  tripStartDate,
-  prevDayLastItemId,
-  onAddItem,
-  onDeleteItem,
-  onUpdateItem,
+  legs,
+  startDate,
+  now,
+  canEdit,
+  onAdd,
+  onEdit,
+  onDelete,
 }: ItineraryDayProps) {
-  const droppableId = `day-${dayNumber}`;
-  const { setNodeRef, isOver } = useDroppable({ id: droppableId });
-
-  const badgeColor = DAY_COLORS[(dayNumber - 1) % DAY_COLORS.length];
-  const sortedItems = [...items].sort((a, b) => a.sort_order - b.sort_order);
-  const itemIds = sortedItems.map((item) => item.id);
+  // Ngày đã có mục thì thả lên từng mục; chỉ ngày trống mới cần vùng thả riêng
+  const { setNodeRef, isOver } = useDroppable({
+    id: `${DAY_DROP_PREFIX}${day}`,
+    disabled: items.length > 0,
+  });
 
   return (
-    <div className="brutal-card p-0 overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-white/70 bg-white/40 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className={`brutal-badge ${badgeColor} text-[#0F2A33] text-sm`}>
-            Ngày {dayNumber}
+    <section
+      id={`ngay-${day}`}
+      data-day={day}
+      className="brutal-card scroll-mt-40 p-4 sm:p-5 md:scroll-mt-24"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0">
+          <span className="brutal-heading mr-2.5 block text-xl sm:inline">Ngày {day}</span>
+          <span className="block whitespace-nowrap text-sm text-[#123640]/80 sm:inline">
+            {getDayDateLabel(day, startDate)}
           </span>
-          {tripStartDate && (
-            <span className="text-xs font-bold break-words text-gray-600">
-              {getDayDateLabel(dayNumber, tripStartDate)}
-            </span>
+        </h2>
+        {canEdit ? (
+          <button
+            type="button"
+            onClick={() => onAdd(day)}
+            className={cn(
+              "min-h-10 shrink-0 gap-1.5 px-4 text-sm",
+              items.length > 0 ? "brutal-btn" : "brutal-btn-lime"
+            )}
+          >
+            <Plus className="size-4" strokeWidth={2.5} aria-hidden />
+            Thêm mục
+          </button>
+        ) : null}
+      </div>
+
+      <div ref={setNodeRef}>
+        {items.length === 0 ? (
+          <p
+            className={cn(
+              "mt-3 rounded-2xl text-sm text-[#123640]/75 transition-[background-color,padding]",
+              isOver && "bg-white/70 p-4 font-semibold text-[#B93C0A]"
+            )}
+          >
+            {isOver ? "Thả vào ngày này" : "Chưa có gì trong ngày này."}
+          </p>
+        ) : (
+          <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+            <ol className="mt-4">
+              {items.map((item, index) => (
+                <TimelineItem
+                  key={item.id}
+                  item={item}
+                  status={getItemTimeStatus(day, item.start_time, item.end_time, startDate, now)}
+                  leg={legs.find((l) => l.toId === item.id)}
+                  first={index === 0}
+                  last={index === items.length - 1}
+                  canEdit={canEdit}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
+              ))}
+            </ol>
+          </SortableContext>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const iconButton =
+  "grid size-10 shrink-0 place-items-center rounded-full bg-white/60 transition-colors hover:bg-white";
+
+function TimelineItem({
+  item,
+  status,
+  leg,
+  first,
+  last,
+  canEdit,
+  onEdit,
+  onDelete,
+}: {
+  item: ItineraryItem;
+  status: TimeStatus;
+  leg?: RouteLeg;
+  first: boolean;
+  last: boolean;
+  canEdit: boolean;
+  onEdit: (item: ItineraryItem) => void;
+  onDelete: (id: string) => void | Promise<void>;
+}) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+    disabled: !canEdit,
+  });
+
+  const category = placeCategory(item.category);
+  const Icon = category.icon;
+  const href = googleMapsNavigationHref(item.google_maps_url, item.latitude, item.longitude);
+  const past = status === "past";
+  const active = status === "active";
+  const start = item.start_time?.slice(0, 5);
+  const end = item.end_time?.slice(0, 5);
+  const node = cn(
+    "relative grid size-10 place-items-center rounded-full",
+    past ? "bg-[#E9E6DF] text-[#123640]/70" : category.bg,
+    active && "ring-4 ring-[#D64C15]"
+  );
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("relative", isDragging && "z-10")}
+    >
+      {/* Đường nối các điểm, chạy sau lưng nút tròn */}
+      {first && last ? null : (
+        <span
+          aria-hidden
+          className={cn(
+            "absolute left-5 w-0.5 -translate-x-1/2 bg-[#123640]/15 sm:left-[5.75rem]",
+            first ? "top-6" : "top-0",
+            last ? "h-11" : "bottom-0"
           )}
-          <span className="text-xs font-bold text-gray-500">
-            {items.length} mục
+        />
+      )}
+
+      {leg ? (
+        <p className="flex min-h-9 items-center gap-1.5 pl-[3.25rem] text-xs tabular-nums text-[#123640]/75 sm:pl-[7.75rem]">
+          <Car className="size-3.5 shrink-0" strokeWidth={2} aria-hidden />
+          {describeLegs([leg])}
+          {first ? " từ điểm trước" : ""}
+        </p>
+      ) : first ? null : (
+        <div className="h-4" />
+      )}
+
+      <div
+        className={cn(
+          "grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl sm:grid-cols-[3.75rem_2.5rem_minmax(0,1fr)_auto]",
+          isDragging && "bg-white/80 shadow-xl"
+        )}
+      >
+        <p className="hidden pt-2 text-right text-sm tabular-nums leading-tight sm:block">
+          <span className={cn("block font-semibold", past && "text-[#123640]/70")}>{start ?? ""}</span>
+          {end ? <span className="text-[#123640]/70">{end}</span> : null}
+        </p>
+
+        {canEdit ? (
+          <button
+            type="button"
+            className={cn(node, "cursor-grab touch-none active:cursor-grabbing")}
+            title="Kéo để đổi thứ tự hoặc chuyển ngày"
+            {...attributes}
+            {...listeners}
+            aria-label={`Kéo để đổi chỗ: ${item.title}`}
+          >
+            <Icon className="size-[1.1rem]" strokeWidth={2} aria-hidden />
+          </button>
+        ) : (
+          <span className={node}>
+            <Icon className="size-[1.1rem]" strokeWidth={2} aria-hidden />
           </span>
+        )}
+
+        <div className="min-w-0 pt-1.5">
+          <p className={cn("break-words font-semibold leading-snug", past && "text-[#123640]/75")}>
+            {item.title}
+            {past ? (
+              <>
+                <Check className="ml-1.5 inline size-4 align-[-0.15em] text-[#0B6E63]" strokeWidth={2.5} aria-hidden />
+                <span className="sr-only">, đã đi</span>
+              </>
+            ) : null}
+          </p>
+          <p className="mt-0.5 text-sm text-[#123640]/80">
+            {start || end ? (
+              <span className="block tabular-nums sm:hidden">
+                {start ?? ""}
+                {end ? ` đến ${end}` : ""}
+              </span>
+            ) : null}
+            {active ? (
+              <span className="block font-semibold text-[#B93C0A]">Đang diễn ra</span>
+            ) : null}
+            <span className="line-clamp-2 break-words">{item.location_name || category.label}</span>
+          </p>
+          {item.description ? (
+            <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm">
+              {item.description}
+            </p>
+          ) : null}
         </div>
-        <button
-          type="button"
-          onClick={() => onAddItem(dayNumber)}
-          className="brutal-btn-lime flex w-full items-center justify-center gap-1 px-3 py-2 text-xs sm:w-auto sm:shrink-0 sm:py-1"
-        >
-          <Plus size={14} strokeWidth={2.5} />
-          Thêm mục
-        </button>
-      </div>
 
-      <div ref={setNodeRef} className="p-3 sm:p-4">
-        <SortableContext
-          items={itemIds}
-          strategy={verticalListSortingStrategy}
-        >
-          {sortedItems.length > 0 ? (
-            <div className="flex flex-col">
-              {sortedItems.map((item, idx) => {
-                const prevId = idx > 0 ? sortedItems[idx - 1]?.id : prevDayLastItemId;
-                const routeKey = prevId ? `${prevId}→${item.id}` : "";
-                const routeInfo = prevId ? routeMap[routeKey] : undefined;
-
-                const status = tripStartDate
-                  ? getItemTimeStatus(item.day_number, item.start_time, item.end_time, tripStartDate)
-                  : "upcoming";
-
-                return (
-                  <div key={item.id}>
-                    {routeInfo && (
-                      <RouteConnector
-                        route={routeInfo.route}
-                        loading={routeInfo.loading}
-                        status={status}
-                      />
-                    )}
-                    <ItineraryItemCard
-                      item={item}
-                      status={status}
-                      onEdit={onUpdateItem}
-                      onDelete={onDeleteItem}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div
-              className={`border border-dashed border-gray-400 p-8 text-center transition-colors ${
-                isOver ? "border-white/70 bg-lime-50" : ""
-              }`}
+        <div className="flex gap-1.5">
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={iconButton}
+              aria-label={`Chỉ đường tới ${item.title}`}
+              title="Chỉ đường"
             >
-              <p className="font-bold text-gray-400 text-sm">
-                Chưa có mục nào — kéo thả vào đây hoặc thêm mới
-              </p>
-            </div>
-          )}
-        </SortableContext>
+              <Navigation className="size-[1.05rem]" strokeWidth={2} aria-hidden />
+            </a>
+          ) : null}
+          {canEdit ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className={iconButton} aria-label={`Sửa hoặc xóa ${item.title}`}>
+                <EllipsisVertical className="size-[1.05rem]" strokeWidth={2} aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-36">
+                <DropdownMenuItem className="min-h-10 gap-2" onClick={() => onEdit(item)}>
+                  <Pencil className="size-4" strokeWidth={2} aria-hidden />
+                  Sửa
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-10 gap-2 text-[#B42318]"
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="size-4" strokeWidth={2} aria-hidden />
+                  Xóa
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
       </div>
-    </div>
+
+      <ConfirmDeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Xóa mục lịch trình?"
+        description={`“${item.title}” sẽ bị gỡ khỏi lịch.`}
+        confirmLabel="Xóa mục"
+        onConfirm={() => onDelete(item.id)}
+      />
+    </li>
   );
 }

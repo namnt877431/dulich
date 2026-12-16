@@ -10,7 +10,7 @@ export interface RouteSegment {
 
 function formatDistance(meters: number): string {
   if (meters >= 1000) {
-    return `${(meters / 1000).toFixed(1)} km`;
+    return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
   }
   return `${Math.round(meters)} m`;
 }
@@ -45,8 +45,8 @@ function haversineMeters(
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** Simple polyline for map when routing API is unavailable. */
-function straightLineFallback(
+/** Ước lượng theo đường chim bay: hiện ngay trong lúc chờ, hoặc khi dịch vụ chỉ đường lỗi. */
+export function estimateRoute(
   from: [number, number],
   to: [number, number]
 ): RouteSegment {
@@ -103,7 +103,39 @@ function osrmResponseToSegment(
   };
 }
 
-export async function fetchRoute(
+// Tuyến đường không đổi trong một phiên: nhớ lại để chuyển tab không phải tính lại.
+const routeCache = new Map<string, RouteSegment>();
+const inFlight = new Map<string, Promise<RouteSegment>>();
+const cacheKey = (from: [number, number], to: [number, number]) => `${from}|${to}`;
+
+export function cachedRoute(
+  from: [number, number],
+  to: [number, number]
+): RouteSegment | undefined {
+  return routeCache.get(cacheKey(from, to));
+}
+
+export function fetchRoute(
+  from: [number, number],
+  to: [number, number]
+): Promise<RouteSegment> {
+  const key = cacheKey(from, to);
+  const hit = routeCache.get(key);
+  if (hit) return Promise.resolve(hit);
+  const running = inFlight.get(key);
+  if (running) return running;
+  const job = requestRoute(from, to)
+    .then((route) => {
+      // Đường chim bay chỉ là tạm khi lỗi mạng, lần sau phải thử lại
+      if (!route.isFallback) routeCache.set(key, route);
+      return route;
+    })
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, job);
+  return job;
+}
+
+async function requestRoute(
   from: [number, number],
   to: [number, number]
 ): Promise<RouteSegment> {
@@ -118,9 +150,7 @@ export async function fetchRoute(
   });
 
   try {
-    const res = await fetch(`/api/osrm?${params.toString()}`, {
-      cache: "no-store",
-    });
+    const res = await fetch(`/api/osrm?${params.toString()}`);
 
     if (res.ok) {
       const data = await res.json();
@@ -131,18 +161,5 @@ export async function fetchRoute(
     // network / abort
   }
 
-  return straightLineFallback(from, to);
-}
-
-export async function fetchRoutes(
-  points: [number, number][]
-): Promise<RouteSegment[]> {
-  if (points.length < 2) return [];
-
-  const promises: Promise<RouteSegment>[] = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    promises.push(fetchRoute(points[i], points[i + 1]));
-  }
-
-  return Promise.all(promises);
+  return estimateRoute(from, to);
 }

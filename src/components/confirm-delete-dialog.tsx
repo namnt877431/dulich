@@ -86,7 +86,7 @@ export function ConfirmDeleteDialog({
             onClick={() => void handleConfirm()}
             className={cn(
               "brutal-btn border border-white/70 px-4 py-2.5 text-sm font-bold disabled:opacity-50 rounded-lg",
-              danger ? "bg-red-400 text-[#0F2A33]" : "bg-white/60 text-[#0F2A33]"
+              danger ? "bg-red-400 text-[#123640]" : "bg-white/60 text-[#123640]"
             )}
           >
             {working ? "Đang xử lý…" : confirmLabel}

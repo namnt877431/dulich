@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams } from "next/navigation";
-import { Users, Crown, Shield, User, Loader2, UserPlus } from "lucide-react";
+import { useState } from "react";
+import { Users, UserPlus } from "lucide-react";
 import {
-  listMembersAction,
   removeMemberAction,
   updateMemberRoleAction,
 } from "@/app/actions/members";
-import { useTripEvents } from "@/lib/hooks/use-trip-events";
-import { useUser } from "@/lib/hooks/use-user";
-import { MemberCard, type MemberWithProfile } from "@/components/members/member-card";
+import { useTrip } from "@/components/trips/trip-data";
+import { MemberCard } from "@/components/members/member-card";
 import { InviteMemberDialog } from "@/components/members/invite-member-dialog";
 import type { TripMember } from "@/lib/types/database";
 
@@ -20,116 +17,49 @@ const roleOrder: Record<TripMember["role"], number> = {
   viewer: 2,
 };
 
-const roleLabelVi: Record<TripMember["role"], string> = {
-  owner: "Chủ",
-  editor: "Biên tập",
-  viewer: "Xem",
-};
-
 export default function MembersPage() {
-  const params = useParams();
-  const tripId = params.id as string;
-  const { user, loading: userLoading } = useUser();
-  const [members, setMembers] = useState<MemberWithProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [memberActionError, setMemberActionError] = useState<string | null>(
-    null
-  );
-  const mountedRef = useRef(true);
+  const { tripId, members: unsorted, me, setMembers, refresh } = useTrip();
+  const [memberActionError, setMemberActionError] = useState<string | null>(null);
 
-  const currentMember = members.find((m) => m.user_id === user?.id);
+  const members = [...unsorted].sort((a, b) => roleOrder[a.role] - roleOrder[b.role]);
+  const currentMember = members.find((m) => m.user_id === me.id);
   const currentUserRole = currentMember?.role ?? "viewer";
-
-  const fetchMembers = useCallback(async () => {
-    const { data } = await listMembersAction(tripId);
-
-    if (!mountedRef.current) return;
-
-    if (data) {
-      const sorted = [...data].sort(
-        (a, b) => roleOrder[a.role] - roleOrder[b.role]
-      );
-      setMembers(sorted);
-    }
-    setLoading(false);
-  }, [tripId]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    fetchMembers();
-    return () => {
-      mountedRef.current = false;
-    };
-  }, [fetchMembers]);
-
-  useTripEvents(tripId, ["members"], () => {
-    void fetchMembers();
-  });
 
   async function handleRemove(memberId: string) {
     setMemberActionError(null);
     const { error } = await removeMemberAction(memberId);
     if (error) {
-      if (mountedRef.current) setMemberActionError(error.message);
+      setMemberActionError(error.message);
       return;
     }
-    if (mountedRef.current) {
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
-    }
+    setMembers((prev) => prev.filter((m) => m.id !== memberId));
   }
 
   async function handleChangeRole(memberId: string, role: TripMember["role"]) {
     setMemberActionError(null);
+    setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, role } : m)));
     const { error } = await updateMemberRoleAction(memberId, role);
-
     if (error) {
-      if (mountedRef.current) {
-        setMemberActionError(error.message);
-        void fetchMembers();
-      }
-      return;
-    }
-
-    if (mountedRef.current) {
-      setMembers((prev) =>
-        prev
-          .map((m) => (m.id === memberId ? { ...m, role } : m))
-          .sort((a, b) => roleOrder[a.role] - roleOrder[b.role])
-      );
+      setMemberActionError(error.message);
+      await refresh("members");
     }
   }
-
-  if (loading || userLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="brutal-card p-8 flex flex-col items-center gap-4">
-          <Loader2 className="size-8 animate-spin" strokeWidth={2.5} />
-          <p className="font-bold text-sm">Đang tải thành viên...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const ownerCount = members.filter((m) => m.role === "owner").length;
-  const editorCount = members.filter((m) => m.role === "editor").length;
-  const viewerCount = members.filter((m) => m.role === "viewer").length;
 
   return (
-    <div className="max-w-3xl mx-auto px-2 py-8">
+    <div className="mx-auto max-w-5xl">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
         <div>
-          <h1 className="brutal-heading text-3xl flex items-center gap-3">
-            <Users className="size-8" strokeWidth={2.5} />
+          <h1 className="brutal-heading text-3xl sm:text-4xl">
             Thành viên
           </h1>
-          <p className="text-gray-600 font-medium mt-1">
-            {members.length} thành viên
+          <p className="mt-1 text-[#123640]/85">
+            {members.length === 1 ? "Mới có mình bạn" : `${members.length} người đi cùng nhau`}
           </p>
         </div>
 
         {currentUserRole === "owner" && (
-          <InviteMemberDialog tripId={tripId} onInvited={fetchMembers}>
-            <button className="brutal-btn-blue h-11 px-5 text-sm flex items-center gap-2">
+          <InviteMemberDialog tripId={tripId} onInvited={() => void refresh("members")}>
+            <button className="brutal-btn-lime h-11 px-5 text-sm flex items-center gap-2">
               <UserPlus className="size-4" strokeWidth={2.5} />
               Mời thành viên
             </button>
@@ -140,45 +70,19 @@ export default function MembersPage() {
       {memberActionError && (
         <div
           role="alert"
-          className="mb-4 border border-red-600 bg-red-50 px-3 py-2 text-sm font-bold text-red-800 rounded-lg"
+          className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
         >
           {memberActionError}
         </div>
       )}
 
-      <div className="flex gap-3 mb-6 flex-wrap">
-        <div className="brutal-badge bg-[#5EEAD4]/70 text-[#0F2A33]">
-          <Crown className="size-3 mr-1" strokeWidth={2.5} />
-          {ownerCount} Chủ
-        </div>
-        <div className="brutal-badge bg-[#7DD3FC]/70 text-[#0F2A33]">
-          <Shield className="size-3 mr-1" strokeWidth={2.5} />
-          {editorCount} Biên tập
-        </div>
-        <div className="brutal-badge bg-gray-300 text-[#0F2A33]">
-          <User className="size-3 mr-1" strokeWidth={2.5} />
-          {viewerCount} Xem
-        </div>
-      </div>
-
-      {currentMember && (
-        <div className="mb-6 p-3 border border-dashed border-white/70 bg-white/40 rounded-lg">
-          <p className="text-xs font-bold text-gray-500">
-            Vai trò của bạn
-          </p>
-          <p className="font-bold text-lg mt-0.5">
-            {roleLabelVi[currentUserRole]}
-          </p>
-        </div>
-      )}
-
-      <div className="space-y-4">
+      <div className="space-y-3">
         {members.map((member) => (
           <MemberCard
             key={member.id}
             member={member}
             currentUserRole={currentUserRole}
-            currentUserId={user?.id ?? ""}
+            currentUserId={me.id}
             onRemove={handleRemove}
             onChangeRole={handleChangeRole}
           />
@@ -189,7 +93,7 @@ export default function MembersPage() {
         <div className="brutal-card p-12 text-center">
           <Users className="size-12 mx-auto mb-4 text-gray-400" strokeWidth={2.5} />
           <h2 className="brutal-heading text-xl mb-2">Chưa có thành viên</h2>
-          <p className="text-gray-500 font-medium">
+          <p className="text-[#123640]/75 font-medium">
             Mời mọi người cùng tham gia chuyến đi này.
           </p>
         </div>

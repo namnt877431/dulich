@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { formatDateKey, vnDateKey } from "@/lib/utils/vn-time";
 import type { TripMember, Profile } from "@/lib/types/database";
 
 export type MemberWithProfile = TripMember & { profiles: Profile };
@@ -28,19 +29,19 @@ const roleConfig = {
   owner: {
     label: "Chủ sở hữu",
     icon: Crown,
-    badgeClass: "bg-[#5EEAD4]/70 text-[#0F2A33]",
+    badgeClass: "bg-[#5EEAD4]/70 text-[#123640]",
     borderClass: "border-[#5EEAD4]",
   },
   editor: {
     label: "Biên tập viên",
     icon: Shield,
-    badgeClass: "bg-[#7DD3FC]/70 text-[#0F2A33]",
+    badgeClass: "bg-[#7DD3FC]/70 text-[#123640]",
     borderClass: "border-[#7DD3FC]",
   },
   viewer: {
     label: "Người xem",
     icon: User,
-    badgeClass: "bg-gray-300 text-[#0F2A33]",
+    badgeClass: "bg-gray-300 text-[#123640]",
     borderClass: "border-gray-400",
   },
 } as const;
@@ -66,15 +67,12 @@ export function MemberCard({
   const RoleIcon = config.icon;
   const isOwner = currentUserRole === "owner";
   const isSelf = member.user_id === currentUserId;
-  const joinDate = new Date(member.joined_at).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const manageable = isOwner && !isSelf;
+  const joinDate = formatDateKey(vnDateKey(member.joined_at));
 
   return (
     <div className="brutal-card p-3 sm:p-4">
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className={cn("rounded-full border p-0.5", config.borderClass)}>
           <Avatar size="lg">
             {member.profiles.avatar_url && (
@@ -94,29 +92,33 @@ export function MemberCard({
             <h3 className="font-bold text-base truncate">
               {member.profiles.display_name}
             </h3>
-            <span className={cn("brutal-badge", config.badgeClass)}>
-              <RoleIcon className="size-3 mr-1" strokeWidth={2.5} />
-              {config.label}
-            </span>
+            {manageable ? null : (
+              <span className={cn("brutal-badge", config.badgeClass)}>
+                <RoleIcon className="size-3 mr-1" strokeWidth={2.5} aria-hidden />
+                {config.label}
+              </span>
+            )}
           </div>
-          <p className="text-sm text-gray-600 truncate mt-0.5">
+          <p className="text-sm text-[#123640]/80 truncate">
             {member.profiles.email}
           </p>
-          <p className="text-xs text-gray-400 mt-1 font-bold">
+          <p className="text-xs text-[#123640]/75 mt-0.5">
             Tham gia {joinDate}
           </p>
         </div>
 
-        {isOwner && !isSelf && (
-          <div className="flex items-center gap-2 shrink-0">
+        {manageable && (
+          <div className="flex w-full shrink-0 items-center gap-2 pl-16 sm:w-auto sm:pl-0">
             <Select
               value={member.role}
               onValueChange={(val) =>
                 val && onChangeRole(member.id, val as TripMember["role"])
               }
             >
-              <SelectTrigger className="brutal-input h-8 w-28 text-xs font-bold">
-                <SelectValue />
+              <SelectTrigger className="brutal-input !h-10 w-40 text-sm font-semibold" aria-label={`Quyền của ${member.profiles.display_name}`}>
+                <SelectValue>
+                  {member.role === "editor" ? "Biên tập viên" : "Người xem"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="editor">Biên tập viên</SelectItem>
@@ -127,7 +129,8 @@ export function MemberCard({
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="brutal-btn bg-red-100 text-red-600 p-2 border rounded-lg"
+              className="grid size-10 place-items-center rounded-full bg-white/60 text-[#B42318] transition-colors hover:bg-white"
+              aria-label={`Xóa ${member.profiles.display_name} khỏi chuyến`}
               title="Xóa thành viên"
             >
               <Trash2 className="size-4" strokeWidth={2.5} />

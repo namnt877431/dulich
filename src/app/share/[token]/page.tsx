@@ -1,3 +1,4 @@
+import { BayScene } from "@/components/scene/bay-scene";
 import { format } from "date-fns";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, Info, Map, MapPin } from "lucide-react";
@@ -56,7 +57,8 @@ export default async function SharedTripPage({
       : [];
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:py-10">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:py-10">
+      <BayScene />
       <div className="brutal-card space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Info className="h-5 w-5" strokeWidth={2.5} />
@@ -120,7 +122,7 @@ export default async function SharedTripPage({
                 return (
                   <div key={day}>
                     <div className="mb-2 flex items-center gap-2 flex-wrap">
-                      <span className="brutal-badge bg-[#5EEAD4]/70 text-[#0F2A33] text-xs">Ngày {day}</span>
+                      <span className="brutal-badge bg-[#5EEAD4]/70 text-[#123640] text-xs">Ngày {day}</span>
                       <span className="text-xs font-bold text-gray-600">
                         {getDayDateLabel(day, trip.start_date)}
                       </span>
@@ -145,7 +147,7 @@ export default async function SharedTripPage({
                             key={item.id}
                             className="flex items-center gap-2 border border-gray-200 bg-white/40 px-3 py-1.5 sm:gap-3 rounded-lg"
                           >
-                            <div className={`h-2 w-2 shrink-0 ${sc.bg}`} />
+                            <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${sc.bg}`} />
                             <div className="min-w-0 flex-1">
                               <div
                                 className={`text-sm font-bold ${status === "past" ? "line-through text-gray-400" : ""}`}
@@ -168,7 +170,7 @@ export default async function SharedTripPage({
                                 href={navHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex size-7 items-center justify-center border border-white/70 bg-[#5EEAD4]/70 text-[#0F2A33] transition-all duration-100 rounded-full"
+                                className="inline-flex size-7 items-center justify-center border border-white/70 bg-[#5EEAD4]/70 text-[#123640] transition-all duration-100 rounded-full"
                                 aria-label="Chỉ đường trên Google Maps"
                               >
                                 <Map size={12} strokeWidth={2.5} />

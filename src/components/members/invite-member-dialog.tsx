@@ -74,7 +74,7 @@ export function InviteMemberDialog({
             <UserPlus className="size-5" strokeWidth={2.5} />
             Mời thành viên
           </DialogTitle>
-          <DialogDescription className="text-[#0F2A33]/70 font-medium">
+          <DialogDescription className="text-[#123640]/70 font-medium">
             Thêm thành viên qua địa chỉ email.
           </DialogDescription>
         </DialogHeader>

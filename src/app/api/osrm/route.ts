@@ -84,7 +84,9 @@ export async function GET(req: NextRequest) {
     }
     const d = data as { code?: string; routes?: unknown[] };
     if (d.code === "Ok" && Array.isArray(d.routes) && d.routes.length > 0) {
-      return NextResponse.json(data);
+      return NextResponse.json(data, {
+        headers: { "Cache-Control": "private, max-age=604800" },
+      });
     }
   }
 
