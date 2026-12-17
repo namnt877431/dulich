@@ -740,12 +740,6 @@ input[type="checkbox"] {
 .map-pin[data-selected="true"] {
   background: #D64C15;
 }
-.trip-map-preview .map-pin {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-width: 2px;
-  font-size: 0.75rem;
-}
 .leaflet-marker-icon .map-pin[data-selected="true"] {
   width: 2.875rem;
   height: 2.875rem;

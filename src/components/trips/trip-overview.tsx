@@ -7,7 +7,6 @@ import { Linkified } from "@/components/prep/linkified";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
 import { SpendSummary } from "@/components/expenses/spend-summary";
 import { EditTripDialog } from "@/components/trips/edit-trip-dialog";
-import { OverviewMap } from "@/components/trips/overview-map";
 import { ShareTripButton } from "@/components/trips/share-trip-button";
 import { DialFace } from "@/components/trips/trip-dial";
 import { useTrip } from "@/components/trips/trip-data";
@@ -39,30 +38,27 @@ const headerButton =
 type Phase = ReturnType<typeof tripPhase>["phase"];
 
 /**
- * Thứ tự trên điện thoại theo việc cần nhất lúc đó. Từ lg chia hai cột nên không dùng tới.
- * Trước chuyến: việc cần làm. Đang đi: điểm kế tiếp. Đã về: tiền còn nợ nhau.
+ * Thứ tự trên điện thoại: lịch trình và chi phí trước, lưu ý và đồ cần mang sau.
+ * Đã về thì tiền còn nợ nhau lên đầu. Từ lg chia hai cột nên không dùng tới.
  */
-const ORDER: Record<Phase, Record<"next" | "map" | "notes" | "money" | "days", string>> = {
+const ORDER: Record<Phase, Record<"next" | "days" | "money" | "notes", string>> = {
   upcoming: {
-    notes: "max-lg:order-1",
-    next: "max-lg:order-2",
-    map: "max-lg:order-3",
-    money: "max-lg:order-4",
-    days: "max-lg:order-5",
+    next: "max-lg:order-1",
+    days: "max-lg:order-2",
+    money: "max-lg:order-3",
+    notes: "max-lg:order-4",
   },
   active: {
     next: "max-lg:order-1",
-    map: "max-lg:order-2",
-    notes: "max-lg:order-3",
-    money: "max-lg:order-4",
-    days: "max-lg:order-5",
+    days: "max-lg:order-2",
+    money: "max-lg:order-3",
+    notes: "max-lg:order-4",
   },
   past: {
     money: "max-lg:order-1",
-    map: "max-lg:order-2",
-    next: "max-lg:order-3",
-    days: "max-lg:order-4",
-    notes: "max-lg:order-5",
+    next: "max-lg:order-2",
+    days: "max-lg:order-3",
+    notes: "max-lg:order-4",
   },
 };
 
@@ -126,13 +122,9 @@ export function TripOverview() {
       <div className="flex flex-col gap-2.5 sm:gap-5 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <NextUp className={order.next} items={items} startDate={trip.start_date} now={now} />
-          <OverviewMap className={order.map} />
           <Days className={order.days} />
         </div>
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          {phase.phase !== "past" ? (
-            <Reminders className={order.notes} departed={phase.phase === "active"} />
-          ) : null}
           <Spending
             className={order.money}
             balance={
@@ -142,6 +134,9 @@ export function TripOverview() {
                     ?.balance ?? 0)
             }
           />
+          {phase.phase !== "past" ? (
+            <Reminders className={order.notes} departed={phase.phase === "active"} />
+          ) : null}
         </div>
       </div>
     </div>
@@ -322,16 +317,16 @@ function Spending({ balance, className }: { balance: number; className?: string 
 const sectionLink =
   "-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#9E340A] transition-colors hover:bg-white/60 sm:-my-2";
 
-/** Lưu ý còn hiệu lực và đồ mình cần mang, đánh dấu được ngay tại đây. */
+/** Lưu ý còn hiệu lực và đồ cần mang. Phần nào chưa ai nhập thì không hiện. */
 function Reminders({ departed, className }: { departed: boolean; className?: string }) {
   const { tripId, packing, notes, me, canEdit } = useTrip();
   const left = packingFor(packing, me.id).left;
   // Đã lên đường thì chỉ nhắc khi còn món chưa xếp
   const [nagged] = useState(left > 0);
-  const showPacking = departed ? left > 0 || (nagged && packing.length > 0) : packing.length > 0 || canEdit;
+  const showPacking = packing.length > 0 && (!departed || left > 0 || nagged);
   const live = notes.filter((n) => !noteIsOver(n, departed));
   const shown = live.slice(0, MAX_NOTES);
-  const showNotes = live.length > 0 || canEdit;
+  const showNotes = live.length > 0;
   if (!showPacking && !showNotes) return null;
 
   return (
@@ -351,31 +346,27 @@ function Reminders({ departed, className }: { departed: boolean; className?: str
               )}
             </Link>
           </div>
-          {live.length === 0 ? (
-            <p className="text-sm text-[#123640]/80">Giờ nhận phòng, số tài xế, điều cả nhóm cần nhớ</p>
-          ) : (
-            <ul className="space-y-1.5 sm:mt-2">
-              {shown.map((n) => (
-                <li
-                  key={n.id}
-                  className={cn(
-                    "rounded-xl px-3 py-1.5 text-sm leading-snug",
-                    n.scope === "before" ? "bg-[#FFD9B8]/80" : "bg-[#D3F3EE]/85"
+          <ul className="space-y-1.5 sm:mt-2">
+            {shown.map((n) => (
+              <li
+                key={n.id}
+                className={cn(
+                  "rounded-xl px-3 py-1.5 text-sm leading-snug",
+                  n.scope === "before" ? "bg-[#FFD9B8]/80" : "bg-[#D3F3EE]/85"
+                )}
+              >
+                <p className="line-clamp-2 break-words">
+                  {/* Đã khởi hành thì chỉ còn một loại, khỏi ghi nhãn */}
+                  {departed ? null : (
+                    <span className="mr-1.5 text-xs font-semibold text-[#123640]/80">
+                      {NOTE_SCOPES.find((s) => s.id === n.scope)?.label}:
+                    </span>
                   )}
-                >
-                  <p className="line-clamp-2 break-words">
-                    {/* Đã khởi hành thì chỉ còn một loại, khỏi ghi nhãn */}
-                    {departed ? null : (
-                      <span className="mr-1.5 text-xs font-semibold text-[#123640]/80">
-                        {NOTE_SCOPES.find((s) => s.id === n.scope)?.label}:
-                      </span>
-                    )}
-                    <Linkified text={n.body} />
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
+                  <Linkified text={n.body} />
+                </p>
+              </li>
+            ))}
+          </ul>
         </>
       ) : null}
       {showPacking ? (
@@ -417,9 +408,7 @@ function Packing({ className }: { className?: string }) {
         </Link>
       </div>
       {shown.length === 0 ? (
-        <p className="text-sm text-[#123640]/80">
-          {packing.length > 0 ? "Bạn chưa được giao món nào" : "Giấy tờ, sạc, thuốc, quần áo"}
-        </p>
+        <p className="text-sm text-[#123640]/80">Bạn chưa được giao món nào</p>
       ) : (
         <ul className="grid grid-cols-2 gap-x-3 sm:mt-1">
           {shown.map((item) => {
