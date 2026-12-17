@@ -4,7 +4,8 @@ import "leaflet/dist/leaflet.css";
 
 import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, Polyline, TileLayer, useMap, ZoomControl } from "react-leaflet";
+import { BaseTiles } from "./base-tiles";
+import { MapContainer, Marker, Polyline, useMap, ZoomControl } from "react-leaflet";
 import type { TimeStatus } from "@/lib/utils/time-status";
 import type { TripMapProps } from "./trip-map";
 
@@ -70,10 +71,7 @@ export function TripMapInner({ stops, legs, selectedId, onSelect }: TripMapProps
       className="trip-map h-full w-full"
       style={{ zIndex: 0 }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <BaseTiles />
       <ZoomControl position="bottomright" zoomInTitle="Phóng to" zoomOutTitle="Thu nhỏ" />
       <Camera
         points={points}

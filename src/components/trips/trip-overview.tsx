@@ -38,21 +38,21 @@ const headerButton =
 type Phase = ReturnType<typeof tripPhase>["phase"];
 
 /**
- * Thứ tự trên điện thoại: lịch trình và chi phí trước, lưu ý và đồ cần mang sau.
+ * Thứ tự trên điện thoại: lưu ý và đồ cần mang (nếu có) trước, rồi lịch trình, chi phí.
  * Đã về thì tiền còn nợ nhau lên đầu. Từ lg chia hai cột nên không dùng tới.
  */
 const ORDER: Record<Phase, Record<"next" | "days" | "money" | "notes", string>> = {
   upcoming: {
-    next: "max-lg:order-1",
-    days: "max-lg:order-2",
-    money: "max-lg:order-3",
-    notes: "max-lg:order-4",
+    notes: "max-lg:order-1",
+    next: "max-lg:order-2",
+    days: "max-lg:order-3",
+    money: "max-lg:order-4",
   },
   active: {
-    next: "max-lg:order-1",
-    days: "max-lg:order-2",
-    money: "max-lg:order-3",
-    notes: "max-lg:order-4",
+    notes: "max-lg:order-1",
+    next: "max-lg:order-2",
+    days: "max-lg:order-3",
+    money: "max-lg:order-4",
   },
   past: {
     money: "max-lg:order-1",
@@ -125,6 +125,9 @@ export function TripOverview() {
           <Days className={order.days} />
         </div>
         <div className="contents lg:flex lg:flex-col lg:gap-6">
+          {phase.phase !== "past" ? (
+            <Reminders className={order.notes} departed={phase.phase === "active"} />
+          ) : null}
           <Spending
             className={order.money}
             balance={
@@ -134,9 +137,6 @@ export function TripOverview() {
                     ?.balance ?? 0)
             }
           />
-          {phase.phase !== "past" ? (
-            <Reminders className={order.notes} departed={phase.phase === "active"} />
-          ) : null}
         </div>
       </div>
     </div>

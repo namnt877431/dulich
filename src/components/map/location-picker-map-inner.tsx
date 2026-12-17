@@ -4,9 +4,9 @@ import "leaflet/dist/leaflet.css";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
+import { BaseTiles } from "./base-tiles";
 import {
   MapContainer,
-  TileLayer,
   Marker,
   useMap,
   useMapEvents,
@@ -281,10 +281,7 @@ export function LocationPickerMapInner({
           className="z-0 h-36 w-full rounded-2xl"
           scrollWheelZoom
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
+          <BaseTiles />
           <MapClickLayer onPick={onPositionChange} />
           <PanToPick lat={latitude} lng={longitude} />
           {hasPoint && (
