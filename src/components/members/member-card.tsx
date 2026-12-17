@@ -71,10 +71,10 @@ export function MemberCard({
   const joinDate = formatDateKey(vnDateKey(member.joined_at));
 
   return (
-    <div className="brutal-card p-3 sm:p-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="px-3.5 py-2.5 sm:px-5 sm:py-3.5">
+      <div className="flex items-center gap-3 sm:gap-4">
         <div className={cn("rounded-full border p-0.5", config.borderClass)}>
-          <Avatar size="lg">
+          <Avatar>
             {member.profiles.avatar_url && (
               <AvatarImage
                 src={member.profiles.avatar_url}
@@ -102,22 +102,20 @@ export function MemberCard({
           <p className="text-sm text-[#123640]/80 truncate">
             {member.profiles.email}
           </p>
-          <p className="text-xs text-[#123640]/75 mt-0.5">
-            Tham gia {joinDate}
-          </p>
+          <p className="mt-0.5 hidden text-xs text-[#123640]/75 sm:block">Tham gia {joinDate}</p>
         </div>
 
         {manageable && (
-          <div className="flex w-full shrink-0 items-center gap-2 pl-16 sm:w-auto sm:pl-0">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Select
               value={member.role}
               onValueChange={(val) =>
                 val && onChangeRole(member.id, val as TripMember["role"])
               }
             >
-              <SelectTrigger className="brutal-input !h-10 w-40 text-sm font-semibold" aria-label={`Quyền của ${member.profiles.display_name}`}>
+              <SelectTrigger className="brutal-input !h-11 w-[7.25rem] text-sm font-semibold sm:w-40" aria-label={`Quyền của ${member.profiles.display_name}`}>
                 <SelectValue>
-                  {member.role === "editor" ? "Biên tập viên" : "Người xem"}
+                  {member.role === "editor" ? "Biên tập" : "Người xem"}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -129,7 +127,7 @@ export function MemberCard({
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="grid size-10 place-items-center rounded-full bg-white/60 text-[#B42318] transition-colors hover:bg-white"
+              className="grid size-11 place-items-center rounded-full bg-white/60 text-[#B42318] transition-colors hover:bg-white"
               aria-label={`Xóa ${member.profiles.display_name} khỏi chuyến`}
               title="Xóa thành viên"
             >

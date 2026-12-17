@@ -12,9 +12,9 @@ import type { Profile } from "@/lib/types/database";
  * (cookie được proxy.ts làm mới ở mỗi lần điều hướng).
  */
 export const SESSION_COOKIE = "dl_session";
-export const SESSION_DAYS = 30;
+export const SESSION_DAYS = 180;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const RENEW_BEFORE_MS = 15 * DAY_MS;
+const RENEW_BEFORE_MS = 150 * DAY_MS;
 
 export const PROFILE_COLUMNS = ["id", "email", "display_name", "avatar_url", "created_at"] as const;
 

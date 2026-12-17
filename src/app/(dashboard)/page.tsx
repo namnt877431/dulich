@@ -4,6 +4,7 @@ import { TripCard } from "@/components/trips/trip-card";
 import { CreateTripDialog } from "@/components/trips/create-trip-dialog";
 import { TripDial } from "@/components/trips/trip-dial";
 import { tripPhase } from "@/lib/utils/trip-countdown";
+import { InstallBanner } from "@/components/pwa/install-app";
 import { MapPin } from "lucide-react";
 import type { TripWithMembers } from "@/lib/types/database";
 
@@ -29,14 +30,14 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <div className="mb-10 flex flex-col items-center gap-8 py-4 sm:flex-row sm:justify-between sm:py-8">
-        <div className="text-center sm:text-left">
-          <h1 className="brutal-heading text-5xl font-semibold leading-[1.02] lg:text-7xl">
+      <div className="mb-6 flex items-center justify-between gap-4 sm:mb-10 sm:gap-8 sm:py-6">
+        <div className="min-w-0">
+          <h1 className="brutal-heading text-4xl font-semibold leading-[1.04] sm:text-5xl lg:text-7xl">
             Chuyến đi
             <br />
             của bạn
           </h1>
-          <div className="mt-6 flex justify-center sm:justify-start">
+          <div className="mt-4 flex sm:mt-6">
             <CreateTripDialog />
           </div>
         </div>
@@ -45,6 +46,8 @@ export default async function DashboardPage() {
         ) : null}
       </div>
 
+      <InstallBanner />
+
       {trips.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {ordered.map((trip, index) => (
@@ -52,16 +55,12 @@ export default async function DashboardPage() {
           ))}
         </div>
       ) : (
-        <div className="brutal-card flex flex-col items-center justify-center p-12 text-center">
-          <div className="mb-6 border border-white/70 bg-[#FDE68A]/70 p-6 brutal-shadow-lg rounded-xl">
-            <MapPin className="h-16 w-16" strokeWidth={2.5} />
-          </div>
-          <h2 className="brutal-heading text-2xl mb-2">Chưa có chuyến đi nào!</h2>
-          <p className="mb-6 max-w-md text-lg text-gray-600">
-            Hành trình bắt đầu từ đây. Tạo chuyến đi đầu tiên và lên kế hoạch
-            cho điều tuyệt vời.
+        <div className="brutal-card flex flex-col items-center justify-center p-8 text-center sm:p-12">
+          <MapPin className="mb-4 size-10 text-[#B93C0A]" strokeWidth={1.8} aria-hidden />
+          <h2 className="brutal-heading text-2xl">Chưa có chuyến đi nào</h2>
+          <p className="mt-2 max-w-md text-[#123640]/80">
+            Tạo chuyến đầu tiên, rồi mời cả nhóm vào cùng lên lịch trình.
           </p>
-          <CreateTripDialog />
         </div>
       )}
     </div>

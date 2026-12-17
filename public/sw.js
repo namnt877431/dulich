@@ -3,8 +3,19 @@
  * - Provides basic caching for same-origin GET requests
  */
 
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `dulich-cache-${VERSION}`;
+
+// Trang chưa từng mở thì không có bản lưu: báo mất mạng thay vì màn hình lỗi của trình duyệt.
+function offlinePage() {
+  return new Response(
+    `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mất mạng</title>
+<body style="margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font-family:system-ui,sans-serif;color:#123640;background:#FFE3CB">
+<h1 style="margin:0;font-size:28px">Không có mạng</h1><p style="margin:0">Trang này chưa được lưu trên máy. Kết nối mạng rồi thử lại.</p>
+<button onclick="location.reload()" style="margin-top:8px;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#D64C15;color:#fff;font:600 16px system-ui">Thử lại</button></body></html>`,
+    { status: 503, headers: { "content-type": "text/html; charset=utf-8" } }
+  );
+}
 
 self.addEventListener("install", (event) => {
   // Activate SW immediately
@@ -56,7 +67,7 @@ self.addEventListener("fetch", (event) => {
           return fresh;
         } catch {
           const cached = await caches.match(req);
-          return cached || Response.error();
+          return cached || offlinePage();
         }
       })()
     );

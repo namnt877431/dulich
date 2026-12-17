@@ -10,6 +10,8 @@ import type { Profile } from "@/lib/types/database";
  *   trip_members   xem: thành viên · thêm: owner/editor · sửa role: owner
  *                  xóa: owner, hoặc chính mình rời chuyến
  *   itinerary      xem: thành viên · thêm/sửa/xóa: owner/editor
+ *   chuẩn bị       xem: thành viên · thêm/sửa/xóa: owner/editor
+ *                  đánh dấu đã xếp: xem checkPackingItemAction
  *   expenses       xem: thành viên · thêm: owner/editor
  *                  sửa/xóa: người trả tiền hoặc owner
  *   expense_splits xem: thành viên · thêm/sửa/xóa: owner/editor

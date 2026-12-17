@@ -7,7 +7,7 @@ export function SWRegister() {
     if (!("serviceWorker" in navigator)) return;
     // Register after first mount to avoid impacting SSR.
     navigator.serviceWorker
-      .register("/sw.js")
+      .register("/sw.js", { updateViaCache: "none" })
       .catch(() => {
         // Ignore registration errors (permissions, browser support, etc.)
       });

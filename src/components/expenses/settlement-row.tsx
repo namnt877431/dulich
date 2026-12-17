@@ -104,7 +104,7 @@ export function SettlementRow({
 
   return (
     <li>
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 px-4 py-2.5">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -158,7 +158,7 @@ export function SettlementRow({
               onClick={() => void settleAll()}
               disabled={settling}
               className={cn(
-                "min-h-9 gap-1 px-3 text-xs",
+                "min-h-10 gap-1 px-3.5 text-sm",
                 confirming ? "brutal-btn-lime" : "brutal-btn"
               )}
             >
@@ -205,7 +205,7 @@ export function SettlementRow({
                   onClick={() => void settleLine(line.splitId)}
                   disabled={pendingIds.has(line.splitId)}
                   aria-label={`Đánh dấu đã trả: ${line.title}`}
-                  className="brutal-btn min-h-9 shrink-0 px-3 text-xs"
+                  className="brutal-btn min-h-10 shrink-0 px-4 text-sm"
                 >
                   {pendingIds.has(line.splitId) ? "Đang lưu" : "Trả"}
                 </button>

@@ -145,26 +145,22 @@ export function PocketGuideExport({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="glass-lens inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold"
+        className="glass-lens inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold sm:px-5"
         title="Lưu ảnh tóm tắt khi mất mạng"
       >
         <ImageDown className="size-4" strokeWidth={2} aria-hidden />
-        Xuất ảnh tóm tắt
+        <span>
+          Xuất ảnh<span className="max-sm:sr-only"> tóm tắt</span>
+        </span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          showCloseButton
-          className="max-h-[90vh] gap-3 overflow-y-auto rounded-xl border border-white/70 bg-white/70 p-3 sm:max-w-lg sm:p-4"
+          className="sm:max-w-lg"
         >
           <DialogHeader>
-            <DialogTitle className="brutal-heading text-lg">
-              The Pocket Guide
-            </DialogTitle>
-            <DialogDescription className="text-xs font-bold text-gray-600">
-              Xem trước bên dưới, rồi tải PNG để lưu máy hoặc gửi Zalo — không cần mạng sau
-              khi đã lưu.
-            </DialogDescription>
+            <DialogTitle>Ảnh tóm tắt lịch trình</DialogTitle>
+            <DialogDescription>Tải về để gửi cả nhóm hoặc xem khi không có mạng.</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-3">

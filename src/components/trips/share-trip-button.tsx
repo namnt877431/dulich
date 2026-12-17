@@ -12,7 +12,7 @@ export function ShareTripButton({
 }: {
   tripId: string;
   scope?: ShareScope;
-  label?: string;
+  label?: React.ReactNode;
   className?: string;
 }) {
   const [loading, setLoading] = useState(false);
@@ -59,13 +59,14 @@ export function ShareTripButton({
       type="button"
       onClick={handleShare}
       disabled={loading}
+      aria-busy={loading}
       className={
         className ??
         "ml-auto inline-flex items-center gap-1 border border-white/70 bg-white/70 px-3 py-1 text-xs font-bold transition-all disabled:opacity-60 rounded-lg"
       }
     >
       <Share2 size={12} strokeWidth={2.5} />
-      {loading ? "Đang tạo..." : (label ?? "Chia sẻ")}
+      {loading && typeof label !== "object" ? "Đang tạo" : (label ?? "Chia sẻ")}
     </button>
   );
 }

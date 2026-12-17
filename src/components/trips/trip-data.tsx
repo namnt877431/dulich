@@ -12,15 +12,19 @@ import {
 import { listExpensesAction } from "@/app/actions/expenses";
 import { listItineraryAction } from "@/app/actions/itinerary";
 import { listMembersAction } from "@/app/actions/members";
+import { listPrepAction } from "@/app/actions/prep";
 import { getTripAction } from "@/app/actions/trips";
+import { TripTitleSync } from "@/components/trips/trip-title-sync";
 import { useRouteLegs, type RouteLeg } from "@/lib/hooks/use-route-legs";
 import { useTripEvents, type TripTopic } from "@/lib/hooks/use-trip-events";
 import type {
   ExpenseWithSplits,
   ItineraryItem,
+  PackingItem,
   Profile,
   Trip,
   TripMember,
+  TripNote,
 } from "@/lib/types/database";
 
 export type TripMemberWithProfile = TripMember & { profiles: Profile };
@@ -30,6 +34,8 @@ export interface TripSnapshot {
   members: TripMemberWithProfile[];
   items: ItineraryItem[];
   expenses: ExpenseWithSplits[];
+  packing: PackingItem[];
+  notes: TripNote[];
   me: Profile;
   /** Lúc server đọc dữ liệu (ms) */
   fetchedAt: number;
@@ -43,6 +49,8 @@ interface TripData extends Omit<TripSnapshot, "fetchedAt"> {
   legs: RouteLeg[];
   /** Giờ hiện tại, nhích mỗi 30 giây. Lần vẽ đầu dùng giờ server để khớp HTML. */
   now: number;
+  setTrip: React.Dispatch<React.SetStateAction<Trip>>;
+  setPacking: React.Dispatch<React.SetStateAction<PackingItem[]>>;
   setItems: React.Dispatch<React.SetStateAction<ItineraryItem[]>>;
   setMembers: React.Dispatch<React.SetStateAction<TripMemberWithProfile[]>>;
   refresh: (topic: TripTopic | "*") => Promise<void>;
@@ -50,7 +58,7 @@ interface TripData extends Omit<TripSnapshot, "fetchedAt"> {
 
 const TripDataContext = createContext<TripData | null>(null);
 
-const TOPICS: readonly TripTopic[] = ["trip", "members", "itinerary", "expenses"];
+const TOPICS: readonly TripTopic[] = ["trip", "members", "itinerary", "expenses", "prep"];
 const STALE_MS = 15_000;
 
 /**
@@ -69,6 +77,8 @@ export function TripDataProvider({
   const [members, setMembers] = useState(initial.members);
   const [items, setItems] = useState(initial.items);
   const [expenses, setExpenses] = useState(initial.expenses);
+  const [packing, setPacking] = useState(initial.packing);
+  const [notes, setNotes] = useState(initial.notes);
   const [now, setNow] = useState(initial.fetchedAt);
 
   const refresh = useCallback(
@@ -78,6 +88,12 @@ export function TripDataProvider({
         want("trip") && getTripAction(tripId).then((r) => r.data && setTrip(r.data)),
         want("members") && listMembersAction(tripId).then((r) => r.data && setMembers(r.data)),
         want("itinerary") && listItineraryAction(tripId).then((r) => r.data && setItems(r.data)),
+        want("prep") &&
+          listPrepAction(tripId).then((r) => {
+            if (!r.data) return;
+            setPacking(r.data.packing);
+            setNotes(r.data.notes);
+          }),
         want("expenses") && listExpensesAction(tripId).then((r) => r.data && setExpenses(r.data)),
       ]);
     },
@@ -118,19 +134,28 @@ export function TripDataProvider({
       members,
       items,
       expenses,
+      packing,
+      notes,
       me: initial.me,
       isOwner: role === "owner",
       canEdit: role === "owner" || role === "editor",
       legs,
       now,
+      setTrip,
+      setPacking,
       setItems,
       setMembers,
       refresh,
     }),
-    [tripId, trip, members, items, expenses, initial.me, role, legs, now, refresh]
+    [tripId, trip, members, items, expenses, packing, notes, initial.me, role, legs, now, refresh]
   );
 
-  return <TripDataContext.Provider value={value}>{children}</TripDataContext.Provider>;
+  return (
+    <TripDataContext.Provider value={value}>
+      <TripTitleSync name={trip.name} />
+      {children}
+    </TripDataContext.Provider>
+  );
 }
 
 export function useTrip(): TripData {

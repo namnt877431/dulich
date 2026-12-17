@@ -13,6 +13,7 @@ import {
   ShareAiTraAiSection,
   ShareChiPhiSection,
 } from "@/components/share/share-trip-expense-panels";
+import { formatVND } from "@/lib/utils/money";
 import { getDayDateLabel, getItemTimeStatus, type TimeStatus } from "@/lib/utils/time-status";
 import { googleMapsNavigationHref } from "@/lib/utils/google-maps";
 import { computeSplitwiseSettlements } from "@/lib/utils/splitwise-settlements";
@@ -56,6 +57,13 @@ export default async function SharedTripPage({
       ? computeSplitwiseSettlements(expenses, members)
       : [];
 
+  const fund = Number(trip.common_fund_initial ?? 0);
+  const fundLeft = fund - expenses.reduce((sum, e) => sum + e.amount, 0);
+  const fundText =
+    fund > 0
+      ? `Quỹ chung, ${fundLeft < 0 ? "thiếu" : "còn"} ${formatVND(Math.abs(fundLeft))} trên ${formatVND(fund)} đã góp`
+      : "Quỹ chung";
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:py-10">
       <BayScene />
@@ -71,7 +79,7 @@ export default async function SharedTripPage({
         {scope === "expenses" ? (
           <p className="text-xs font-bold text-gray-700">
             Kiểu chi phí:{" "}
-            {trip.expense_mode === "common_fund" ? "Quỹ chung" : "Splitwise"}
+            {trip.expense_mode === "common_fund" ? fundText : "Chia từng khoản"}
           </p>
         ) : (
           <p className="text-sm font-bold text-gray-700">

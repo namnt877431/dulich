@@ -5,24 +5,25 @@ import {
   listExpensesWithSplits,
   listItinerary,
   listMembers,
+  listPrep,
 } from "@/lib/server/queries";
 import { TripDataProvider } from "@/components/trips/trip-data";
 import { TripTabNav } from "@/components/trips/trip-tab-nav";
 import { TripTabPanel } from "@/components/trips/trip-tab-panel";
-import { TripTitleSync } from "@/components/trips/trip-title-sync";
 
 /** Đọc toàn bộ dữ liệu chuyến một lần ở đây; các tab lấy qua useTrip(). */
 async function loadTrip(id: string) {
   const viewer = await requireTripViewer(id).catch(() => null);
   if (!viewer) return null;
-  const [trip, members, items, expenses] = await Promise.all([
+  const [trip, members, items, expenses, prep] = await Promise.all([
     getTrip(id),
     listMembers(id),
     listItinerary(id),
     listExpensesWithSplits(id),
+    listPrep(id),
   ]);
   if (!trip) return null;
-  return { trip, members, items, expenses, me: viewer.user, fetchedAt: Date.now() };
+  return { trip, members, items, expenses, ...prep, me: viewer.user, fetchedAt: Date.now() };
 }
 
 export default async function TripDetailLayout({
@@ -38,7 +39,6 @@ export default async function TripDetailLayout({
 
   return (
     <TripDataProvider key={id} initial={initial}>
-      <TripTitleSync name={initial.trip.name} />
       <div className="md:mb-6">
         <TripTabNav tripId={id} />
       </div>

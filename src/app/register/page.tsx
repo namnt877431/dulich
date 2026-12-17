@@ -138,7 +138,7 @@ export default function RegisterPage() {
         </button>
         <p className="text-center text-sm">
           Đã có tài khoản?
-          <Link href="/login" className="ml-1.5 font-semibold underline decoration-2 underline-offset-4">
+          <Link href="/login" className="-my-3 ml-1.5 inline-block py-3 font-semibold underline decoration-2 underline-offset-4">
             Đăng nhập
           </Link>
         </p>

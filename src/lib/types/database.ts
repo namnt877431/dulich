@@ -301,6 +301,34 @@ export type ItineraryItem = Database["public"]["Tables"]["itinerary_items"]["Row
 export type Expense = Database["public"]["Tables"]["expenses"]["Row"];
 export type ExpenseSplit = Database["public"]["Tables"]["expense_splits"]["Row"];
 
+export type PackingKind = "each" | "shared";
+
+export type PackingItem = {
+  id: string;
+  trip_id: string;
+  title: string;
+  /** each: mỗi người tự mang · shared: đồ chung, một người mang */
+  kind: PackingKind;
+  assignee_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  /** Những người đã đánh dấu xong */
+  checked_by: string[];
+};
+
+/** before: tự ẩn từ ngày khởi hành. trip: hiện suốt chuyến. */
+export type NoteScope = "before" | "trip";
+
+export type TripNote = {
+  id: string;
+  trip_id: string;
+  body: string;
+  scope: NoteScope;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type TripWithMembers = Trip & {
   trip_members: (TripMember & { profiles: Profile })[];
 };

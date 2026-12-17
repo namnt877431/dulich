@@ -56,7 +56,6 @@ export function ShareAiTraAiSection({
         <div className="flex min-w-0 items-center gap-2">
           <Users className="h-5 w-5 shrink-0" strokeWidth={2.5} />
           <h2 className="brutal-heading text-base">Ai trả ai</h2>
-          <span className="text-xs font-bold text-gray-500">(Splitwise)</span>
         </div>
         <MemberMultiFilter
           members={members}

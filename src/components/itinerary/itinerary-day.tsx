@@ -28,6 +28,8 @@ interface ItineraryDayProps {
   legs: RouteLeg[];
   startDate: string;
   now: number;
+  /** Ngày nằm sau ngày về của chuyến */
+  outside: boolean;
   canEdit: boolean;
   onAdd: (day: number) => void;
   onEdit: (item: ItineraryItem) => void;
@@ -40,6 +42,7 @@ export function ItineraryDay({
   legs,
   startDate,
   now,
+  outside,
   canEdit,
   onAdd,
   onEdit,
@@ -55,14 +58,17 @@ export function ItineraryDay({
     <section
       id={`ngay-${day}`}
       data-day={day}
-      className="brutal-card scroll-mt-40 p-4 sm:p-5 md:scroll-mt-24"
+      className="brutal-card scroll-mt-36 p-3.5 sm:p-5 md:scroll-mt-24"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0">
-          <span className="brutal-heading mr-2.5 block text-xl sm:inline">Ngày {day}</span>
-          <span className="block whitespace-nowrap text-sm text-[#123640]/80 sm:inline">
-            {getDayDateLabel(day, startDate)}
+          <span className="brutal-heading mr-2 text-lg sm:text-xl">Ngày {day}</span>
+          <span className="whitespace-nowrap text-sm text-[#123640]/80">
+            {getDayDateLabel(day, startDate).slice(0, -5)}
           </span>
+          {outside ? (
+            <span className="block text-sm font-semibold text-[#B93C0A]">Sau ngày về của chuyến</span>
+          ) : null}
         </h2>
         {canEdit ? (
           <button
@@ -83,15 +89,15 @@ export function ItineraryDay({
         {items.length === 0 ? (
           <p
             className={cn(
-              "mt-3 rounded-2xl text-sm text-[#123640]/75 transition-[background-color,padding]",
+              "rounded-2xl text-sm text-[#123640]/75 transition-[background-color,padding]",
               isOver && "bg-white/70 p-4 font-semibold text-[#B93C0A]"
             )}
           >
-            {isOver ? "Thả vào ngày này" : "Chưa có gì trong ngày này."}
+            {isOver ? "Thả vào ngày này" : "Còn trống"}
           </p>
         ) : (
           <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-            <ol className="mt-4">
+            <ol className="mt-2 sm:mt-4">
               {items.map((item, index) => (
                 <TimelineItem
                   key={item.id}
@@ -173,13 +179,13 @@ function TimelineItem({
       )}
 
       {leg ? (
-        <p className="flex min-h-9 items-center gap-1.5 pl-[3.25rem] text-xs tabular-nums text-[#123640]/75 sm:pl-[7.75rem]">
+        <p className="flex min-h-6 items-center gap-1.5 pl-[3.25rem] text-xs tabular-nums text-[#123640]/75 sm:pl-[7.75rem]">
           <Car className="size-3.5 shrink-0" strokeWidth={2} aria-hidden />
           {describeLegs([leg])}
           {first ? " từ điểm trước" : ""}
         </p>
       ) : first ? null : (
-        <div className="h-4" />
+        <div className="h-2" />
       )}
 
       <div
@@ -210,7 +216,7 @@ function TimelineItem({
           </span>
         )}
 
-        <div className="min-w-0 pt-1.5">
+        <div className="min-w-0 pt-0.5">
           <p className={cn("break-words font-semibold leading-snug", past && "text-[#123640]/75")}>
             {item.title}
             {past ? (
@@ -220,17 +226,17 @@ function TimelineItem({
               </>
             ) : null}
           </p>
-          <p className="mt-0.5 text-sm text-[#123640]/80">
+          <p className="line-clamp-2 text-sm text-[#123640]/80">
             {start || end ? (
-              <span className="block tabular-nums sm:hidden">
+              <span className="font-medium tabular-nums sm:hidden">
                 {start ?? ""}
-                {end ? ` đến ${end}` : ""}
+                {end ? ` đến ${end}` : ""},{" "}
               </span>
             ) : null}
             {active ? (
-              <span className="block font-semibold text-[#B93C0A]">Đang diễn ra</span>
+              <span className="font-semibold text-[#B93C0A]">Đang diễn ra, </span>
             ) : null}
-            <span className="line-clamp-2 break-words">{item.location_name || category.label}</span>
+            <span className="break-words">{item.location_name || category.label}</span>
           </p>
           {item.description ? (
             <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm">

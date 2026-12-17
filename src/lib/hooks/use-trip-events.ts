@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export type TripTopic = "trip" | "members" | "itinerary" | "expenses";
+export type TripTopic = "trip" | "members" | "itinerary" | "expenses" | "prep";
 
 /**
  * Nghe thay đổi dữ liệu của chuyến đi qua SSE (/api/trips/[id]/events),

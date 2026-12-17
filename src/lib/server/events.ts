@@ -11,7 +11,7 @@ import { EventEmitter } from "node:events";
  * Sự kiện chỉ nói "bảng nào đổi", trình duyệt tự tải lại phần đó qua Server Action
  * (đã kiểm tra quyền), nên không lộ dữ liệu qua kênh này.
  */
-export type TripTopic = "trip" | "members" | "itinerary" | "expenses";
+export type TripTopic = "trip" | "members" | "itinerary" | "expenses" | "prep";
 
 const g = globalThis as unknown as { __dulichTripEvents?: EventEmitter };
 const bus = (g.__dulichTripEvents ??= new EventEmitter());

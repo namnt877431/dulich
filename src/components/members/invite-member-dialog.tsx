@@ -1,151 +1,128 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus, Mail, AlertCircle, Loader2 } from "lucide-react";
+import { inviteMemberAction } from "@/app/actions/members";
 import {
   Dialog,
+  DialogActions,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { inviteMemberAction } from "@/app/actions/members";
+import { fieldClass, FormField } from "@/components/ui/form-kit";
 import type { TripMember } from "@/lib/types/database";
+
+const ROLES: { value: TripMember["role"]; label: string; hint: string }[] = [
+  { value: "editor", label: "Biên tập viên", hint: "Sửa được lịch trình, chi phí, đồ cần mang" },
+  { value: "viewer", label: "Người xem", hint: "Chỉ xem, và đánh dấu đồ của mình" },
+];
 
 interface InviteMemberDialogProps {
   tripId: string;
   onInvited: () => void;
-  children: React.ReactNode;
+  /** Nút mở hộp thoại */
+  children: React.ReactElement;
 }
 
-export function InviteMemberDialog({
-  tripId,
-  onInvited,
-  children,
-}: InviteMemberDialogProps) {
+export function InviteMemberDialog({ tripId, onInvited, children }: InviteMemberDialogProps) {
   const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={children} />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Mời thành viên</DialogTitle>
+          <DialogDescription>Người được mời cần có tài khoản Du Lịch Zi Zu.</DialogDescription>
+        </DialogHeader>
+        <InviteForm
+          tripId={tripId}
+          onDone={() => {
+            setOpen(false);
+            onInvited();
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function InviteForm({ tripId, onDone }: { tripId: string; onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<TripMember["role"]>("viewer");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  async function handleInvite() {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
     if (!email.trim()) {
-      setError("Vui lòng nhập địa chỉ email.");
+      setError("Nhập email của người bạn muốn mời");
       return;
     }
-
-    setLoading(true);
-    setError(null);
-
-    const { error: inviteError } = await inviteMemberAction(tripId, email, role);
-
-    if (inviteError) {
-      setError(inviteError.message);
-      setLoading(false);
-      return;
-    }
-
-    setEmail("");
-    setRole("viewer");
-    setError(null);
-    setLoading(false);
-    setOpen(false);
-    onInvited();
+    setSaving(true);
+    const { error: failed } = await inviteMemberAction(tripId, email, role).catch(() => ({
+      error: { message: "Không kết nối được máy chủ. Vui lòng thử lại." },
+    }));
+    setSaving(false);
+    if (failed) setError(failed.message);
+    else onDone();
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger nativeButton={false} render={<div />}>{children}</DialogTrigger>
-      <DialogContent
-        className="brutal-card border border-white/70 rounded-xl sm:max-w-md p-0 ring-0"
-        showCloseButton={false}
-      >
-        <DialogHeader className="border-b border-white/70 bg-[#7DD3FC]/70 p-3 sm:p-4">
-          <DialogTitle className="brutal-heading text-xl flex items-center gap-2">
-            <UserPlus className="size-5" strokeWidth={2.5} />
-            Mời thành viên
-          </DialogTitle>
-          <DialogDescription className="text-[#123640]/70 font-medium">
-            Thêm thành viên qua địa chỉ email.
-          </DialogDescription>
-        </DialogHeader>
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <FormField id="invite-email" label="Email" error={error}>
+        <input
+          id="invite-email"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          autoCapitalize="none"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setError("");
+          }}
+          placeholder="thanhvien@email.com"
+          aria-invalid={error ? true : undefined}
+          className={fieldClass}
+        />
+      </FormField>
 
-        <div className="space-y-4 p-3 sm:p-4">
-          <div>
-            <label className="block text-xs font-bold mb-1.5">
-              Địa chỉ email
-            </label>
-            <div className="relative">
-              <Mail
-                className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-500"
-                strokeWidth={2.5}
-              />
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-semibold">Quyền</legend>
+        <div className="space-y-2">
+          {ROLES.map((r) => (
+            <label
+              key={r.value}
+              className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-[#123640]/14 bg-white/60 px-4 py-2.5 transition-colors has-checked:border-[#D64C15] has-checked:bg-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#D64C15]"
+            >
               <input
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError(null);
-                }}
-                placeholder="thanhvien@email.com"
-                className="brutal-input w-full h-10 pl-10 pr-3 text-sm"
+                type="radio"
+                name="invite-role"
+                value={r.value}
+                checked={role === r.value}
+                onChange={() => setRole(r.value)}
+                className="size-5 shrink-0 accent-[#D64C15]"
               />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold mb-1.5">
-              Vai trò
+              <span>
+                <span className="block font-semibold">{r.label}</span>
+                <span className="block text-sm text-[#123640]/80">{r.hint}</span>
+              </span>
             </label>
-            <Select value={role} onValueChange={(val) => val && setRole(val as TripMember["role"])}>
-              <SelectTrigger className="brutal-input w-full h-10 text-sm font-bold">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="editor">Biên tập - Có thể chỉnh sửa</SelectItem>
-                <SelectItem value="viewer">Xem - Chỉ có thể xem</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {error && (
-            <div className="flex items-center gap-2 bg-red-50 border border-red-400 p-3 text-sm text-red-700 font-bold rounded-lg">
-              <AlertCircle className="size-4 shrink-0" strokeWidth={2.5} />
-              {error}
-            </div>
-          )}
-
-          <div className="flex gap-3 pt-2">
-            <button
-              onClick={handleInvite}
-              disabled={loading}
-              className="brutal-btn-blue flex-1 h-10 px-4 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {loading ? (
-                <Loader2 className="size-4 animate-spin" strokeWidth={2.5} />
-              ) : (
-                <UserPlus className="size-4" strokeWidth={2.5} />
-              )}
-              {loading ? "Đang mời..." : "Mời"}
-            </button>
-            <button
-              onClick={() => setOpen(false)}
-              className="brutal-btn-dark h-10 px-4 text-sm"
-            >
-              Hủy
-            </button>
-          </div>
+          ))}
         </div>
-      </DialogContent>
-    </Dialog>
+      </fieldset>
+
+      <DialogActions>
+        <button
+          type="submit"
+          disabled={saving}
+          className="brutal-btn-lime min-h-12 w-full text-base disabled:opacity-60"
+        >
+          {saving ? "Đang mời" : "Mời vào chuyến"}
+        </button>
+      </DialogActions>
+    </form>
   );
 }
