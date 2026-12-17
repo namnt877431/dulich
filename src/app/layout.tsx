@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Lexend } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { SWRegister } from "@/components/pwa/sw-register";
+import { INSTALL_CAPTURE_SCRIPT } from "@/lib/pwa-install";
 
 // Be Vietnam Pro: kiểu chữ thiết kế cho tiếng Việt, dấu rõ và cân.
 const beVietnam = Be_Vietnam_Pro({
@@ -17,7 +18,26 @@ const lexend = Lexend({
   subsets: ["latin", "vietnamese"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Nền tràn tới mép màn hình; các thanh neo đáy dùng safe-area để né vạch Home
+  viewportFit: "cover",
+  // Bàn phím Android thu nhỏ trang, nên nút ở đáy hộp thoại không bị che
+  interactiveWidget: "resizes-content",
+  themeColor: "#FF9F63",
+};
+
 export const metadata: Metadata = {
+  applicationName: "Du Lịch Zi Zu",
+  appleWebApp: { capable: true, title: "Du Lịch ZiZu", statusBarStyle: "default" },
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://dulichzizu.cv"
   ),
@@ -56,6 +76,7 @@ export default function RootLayout({
         style={{ fontFamily: "var(--font-app), sans-serif" }}
         suppressHydrationWarning
       >
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         <SWRegister />
         <TooltipProvider>{children}</TooltipProvider>
       </body>

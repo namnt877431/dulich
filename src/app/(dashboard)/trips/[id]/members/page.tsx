@@ -47,12 +47,12 @@ export default function MembersPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
+      <div className="mb-3 flex items-center justify-between gap-4 sm:mb-6">
         <div>
-          <h1 className="brutal-heading text-3xl sm:text-4xl">
+          <h1 className="brutal-heading text-2xl sm:text-4xl">
             Thành viên
           </h1>
-          <p className="mt-1 text-[#123640]/85">
+          <p className="mt-0.5 text-sm text-[#123640]/85 sm:text-base">
             {members.length === 1 ? "Mới có mình bạn" : `${members.length} người đi cùng nhau`}
           </p>
         </div>
@@ -76,7 +76,7 @@ export default function MembersPage() {
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="brutal-card divide-y divide-[#123640]/10">
         {members.map((member) => (
           <MemberCard
             key={member.id}

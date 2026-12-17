@@ -5,6 +5,7 @@ import { Check, ChevronDown, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { expenseCategory } from "@/lib/constants/categories";
 import type { ExpenseWithSplits } from "@/lib/types/database";
+import { formatShortVND } from "@/lib/utils/money";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 
 function formatVND(amount: number): string {
@@ -14,12 +15,14 @@ function formatVND(amount: number): string {
 interface ExpenseCardProps {
   expense: ExpenseWithSplits;
   currentUserId: string | null;
+  /** Chi từ quỹ chung: không ai nợ ai */
+  fromFund?: boolean;
   /** Bỏ trống nếu người xem không được xóa khoản này */
   onDelete?: (id: string) => void | Promise<void>;
 }
 
 /** Một dòng khoản chi; chạm để mở phần chia và nút xóa. */
-export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardProps) {
+export function ExpenseCard({ expense, currentUserId, fromFund = false, onDelete }: ExpenseCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -28,9 +31,10 @@ export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardPro
   const splits = expense.expense_splits;
   // Phần của chính người trả không phải là nợ
   const debts = splits.filter((s) => s.user_id !== expense.payer_id);
-  const allPaid = debts.length > 0 && debts.every((s) => s.is_settled);
+  const allPaid = !fromFund && debts.length > 0 && debts.every((s) => s.is_settled);
   const nameOf = (userId: string, name: string) =>
     userId === currentUserId ? "Bạn" : name;
+  const payer = nameOf(expense.payer_id, expense.profiles.display_name);
 
   return (
     <li>
@@ -38,7 +42,7 @@ export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardPro
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/30"
+        className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-white/30"
       >
         <span
           title={category.label}
@@ -53,8 +57,9 @@ export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardPro
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{expense.title}</span>
           <span className="block truncate text-xs text-[#123640]/75">
-            {nameOf(expense.payer_id, expense.profiles.display_name)} trả
-            {splits.length > 0 ? `, chia ${splits.length}` : ""}
+            {fromFund
+              ? `${payer} chi${splits.length > 0 ? `, ${formatShortVND(Math.round(expense.amount / splits.length / 1000) * 1000)}/người` : ""}`
+              : `${payer} trả${splits.length > 0 ? `, chia ${splits.length}` : ""}`}
           </span>
         </span>
         <span className="shrink-0 text-right">
@@ -88,7 +93,7 @@ export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardPro
               <li key={split.id} className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate">
                   {nameOf(split.user_id, split.profiles.display_name)}
-                  {split.user_id === expense.payer_id ? (
+                  {fromFund ? null : split.user_id === expense.payer_id ? (
                     <span className="text-[#123640]/70"> (người trả)</span>
                   ) : split.is_settled ? (
                     <span className="text-[#0F665C]"> đã trả</span>
@@ -102,7 +107,7 @@ export function ExpenseCard({ expense, currentUserId, onDelete }: ExpenseCardPro
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="brutal-btn mt-3 min-h-9 gap-1.5 px-3 text-xs !text-[#B42318]"
+              className="brutal-btn mt-3 min-h-11 gap-1.5 px-4 text-sm !text-[#B42318]"
             >
               <Trash2 className="size-3.5" strokeWidth={2} aria-hidden />
               Xóa chi phí

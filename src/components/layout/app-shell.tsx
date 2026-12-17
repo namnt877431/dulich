@@ -8,7 +8,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen">
         <BayScene />
         <Navbar />
-        <main className="mx-auto max-w-7xl px-3 pb-28 pt-6 md:pb-12 sm:px-6 lg:px-8">
+        <main className="mx-auto max-w-7xl px-3 pb-28 pt-4 md:pb-12 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

@@ -54,29 +54,24 @@ export function ConfirmDeleteDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent
-        showCloseButton={!working}
-        className={cn(
-          "min-w-0 overflow-x-hidden border border-white/70 brutal-shadow-lg bg-white/70 sm:max-w-md rounded-xl"
-        )}
-      >
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle className="brutal-heading text-xl leading-tight">
+          <DialogTitle className="text-xl">
             {title}
           </DialogTitle>
           {description ? (
-            <DialogDescription className="text-sm font-medium text-gray-700 pt-1">
+            <DialogDescription className="text-base">
               {description}
             </DialogDescription>
           ) : null}
         </DialogHeader>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-white/70 pt-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={working}
-            className="brutal-btn border border-white/70 bg-white/70 px-4 py-2.5 text-sm font-bold disabled:opacity-50 rounded-lg"
+            className="brutal-btn min-h-12 px-5 text-base disabled:opacity-50 sm:text-sm"
           >
             {cancelLabel}
           </button>
@@ -85,11 +80,11 @@ export function ConfirmDeleteDialog({
             disabled={working}
             onClick={() => void handleConfirm()}
             className={cn(
-              "brutal-btn border border-white/70 px-4 py-2.5 text-sm font-bold disabled:opacity-50 rounded-lg",
-              danger ? "bg-red-400 text-[#123640]" : "bg-white/60 text-[#123640]"
+              "min-h-12 rounded-full px-5 text-base font-semibold text-white transition-colors disabled:opacity-50 sm:text-sm",
+              danger ? "bg-[#B42318] hover:bg-[#971B12]" : "bg-[#123640]"
             )}
           >
-            {working ? "Đang xử lý…" : confirmLabel}
+            {working ? "Đang xử lý" : confirmLabel}
           </button>
         </div>
       </DialogContent>

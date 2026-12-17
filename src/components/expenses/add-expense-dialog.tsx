@@ -1,461 +1,292 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { DollarSign } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+  ChoiceChips,
+  FieldError,
+  fieldClass,
+  FormAlert,
+  FormField,
+  textareaClass,
+} from "@/components/ui/form-kit";
 import { createExpenseAction } from "@/app/actions/expenses";
+import { expenseCategory } from "@/lib/constants/categories";
 import { expenseSchema } from "@/lib/validations";
 import type { ExpenseMode, Profile, TripMember } from "@/lib/types/database";
 
-const CATEGORIES = [
-  { value: "transport", label: "Di chuyển" },
-  { value: "accommodation", label: "Chỗ ở" },
-  { value: "food", label: "Ẩm thực" },
-  { value: "activity", label: "Hoạt động" },
-  { value: "shopping", label: "Mua sắm" },
-  { value: "other", label: "Khác" },
-] as const;
+const CATEGORIES = ["food", "transport", "accommodation", "activity", "shopping", "other"].map(
+  (value) => ({ value, ...expenseCategory(value) })
+);
+const CURRENCIES = ["VND", "USD", "EUR"];
 
-const CURRENCIES = [
-  { value: "VND", label: "VND" },
-  { value: "USD", label: "USD" },
-  { value: "EUR", label: "EUR" },
-] as const;
+const groupDigits = (n: number) =>
+  new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(Math.round(n));
 
-function formatVND(amount: number): string {
-  return new Intl.NumberFormat("vi-VN").format(Math.round(amount)) + " ₫";
+function formatMoney(amount: number, currency: string): string {
+  return currency === "VND"
+    ? `${groupDigits(amount)} ₫`
+    : `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(amount)} ${currency}`;
 }
 
-/** Parse amount from field value (VND may contain . as thousands separator). */
-function parseAmountInput(value: string, currency: string): number {
-  if (currency === "VND") {
-    const digits = value.replace(/\D/g, "");
-    if (!digits) return Number.NaN;
-    const n = parseInt(digits, 10);
-    return Number.isFinite(n) ? n : Number.NaN;
-  }
-  const normalized = value.replace(/,/g, "").trim();
-  if (!normalized) return Number.NaN;
-  const n = parseFloat(normalized);
-  return Number.isFinite(n) ? n : Number.NaN;
+/** Ô tiền VND có dấu chấm ngăn hàng nghìn; tiền khác dùng dấu chấm thập phân. */
+function parseAmount(value: string, currency: string): number {
+  const text = currency === "VND" ? value.replace(/\D/g, "") : value.replace(/,/g, ".").trim();
+  return text ? Number(text) : Number.NaN;
 }
 
 interface AddExpenseDialogProps {
   tripId: string;
   members: (TripMember & { profiles: Profile })[];
   expenseMode?: ExpenseMode;
-  /** Người nhập khoản (quỹ chung: coi như trưởng đoàn / người ghi). */
+  /** Người nhập khoản: mặc định là người trả. */
   currentUserId?: string | null;
   onAdded?: () => void;
-  children: React.ReactNode;
+  /** Nút mở hộp thoại */
+  children: React.ReactElement;
 }
 
-export function AddExpenseDialog({
+export function AddExpenseDialog({ children, ...form }: AddExpenseDialogProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={children} />
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Thêm chi phí</DialogTitle>
+        </DialogHeader>
+        {/* Nội dung hộp thoại được gỡ khi đóng, nên mỗi lần mở là một biểu mẫu mới */}
+        <ExpenseForm {...form} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ExpenseForm({
   tripId,
   members,
   expenseMode = "splitwise",
   currentUserId,
   onAdded,
-  children,
-}: AddExpenseDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
+  onDone,
+}: Omit<AddExpenseDialogProps, "children"> & { onDone: () => void }) {
+  const isCommonFund = expenseMode === "common_fund";
+  const everyone = members.map((m) => m.user_id);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("VND");
   const [category, setCategory] = useState("food");
-  const [payerId, setPayerId] = useState(members[0]?.user_id ?? "");
-  const [notes, setNotes] = useState("");
-  const [selectedMembers, setSelectedMembers] = useState<Set<string>>(
-    () => new Set(members.map((m) => m.user_id))
+  const [payerId, setPayerId] = useState(
+    currentUserId && everyone.includes(currentUserId) ? currentUserId : (everyone[0] ?? "")
   );
+  const [notes, setNotes] = useState("");
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [sharers, setSharers] = useState(() => new Set(everyone));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
 
-  const isCommonFund = expenseMode === "common_fund";
+  const value = parseAmount(amount, currency);
+  const each = value > 0 && sharers.size > 0 ? value / sharers.size : 0;
+  const people = members.map((m) => ({
+    value: m.user_id,
+    label: m.user_id === currentUserId ? "Bạn" : m.profiles.display_name,
+  }));
 
-  useEffect(() => {
-    if (!open) return;
-    if (isCommonFund && members.length > 0) {
-      setSelectedMembers(new Set(members.map((m) => m.user_id)));
-      const payer =
-        currentUserId && members.some((m) => m.user_id === currentUserId)
-          ? currentUserId
-          : members[0]!.user_id;
-      setPayerId(payer);
-    }
-  }, [open, isCommonFund, members, currentUserId]);
-
-  const splitAmount = useMemo(() => {
-    const num = parseAmountInput(amount, currency);
-    if (!Number.isFinite(num) || num <= 0 || selectedMembers.size === 0) return 0;
-    return num / selectedMembers.size;
-  }, [amount, currency, selectedMembers.size]);
-
-  function toggleMember(userId: string) {
-    setSelectedMembers((prev) => {
-      const next = new Set(prev);
-      if (next.has(userId)) {
-        if (next.size > 1) next.delete(userId);
-      } else {
-        next.add(userId);
-      }
-      return next;
-    });
+  function changeCurrency(next: string) {
+    setCurrency(next);
+    setAmount(
+      value > 0 ? (next === "VND" ? groupDigits(value) : String(Math.round(value * 100) / 100)) : ""
+    );
   }
 
-  function resetForm() {
-    setTitle("");
-    setAmount("");
-    setCurrency("VND");
-    setCategory("food");
-    setPayerId(members[0]?.user_id ?? "");
-    setNotes("");
-    setSelectedMembers(new Set(members.map((m) => m.user_id)));
-    setErrors({});
+  function changeAmount(raw: string) {
+    if (currency !== "VND") {
+      setAmount(raw.replace(/[^\d.,]/g, ""));
+      return;
+    }
+    const digits = raw.replace(/\D/g, "").slice(0, 15);
+    setAmount(digits ? groupDigits(Number(digits)) : "");
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setErrors({});
-
-    const splitAmong = isCommonFund
-      ? members.map((m) => m.user_id)
-      : Array.from(selectedMembers);
-
-    const parsedNum = parseAmountInput(amount, currency);
+    const splitUserIds = isCommonFund ? everyone : [...sharers];
     const parsed = expenseSchema.safeParse({
       title,
-      amount: parsedNum,
+      amount: value,
       currency,
       category,
       notes: notes || undefined,
-      split_among: splitAmong,
+      split_among: splitUserIds,
     });
-
     if (!parsed.success) {
-      const fieldErrors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0]);
-        fieldErrors[key] = issue.message;
-      }
-      setErrors(fieldErrors);
+      const found: Record<string, string> = {};
+      for (const issue of parsed.error.issues) found[String(issue.path[0])] ??= issue.message;
+      setErrors(found);
       return;
     }
 
-    setLoading(true);
-
-    try {
-      const parsedAmount = parseAmountInput(amount, currency);
-      const splitMemberIds = isCommonFund
-        ? members.map((m) => m.user_id)
-        : Array.from(selectedMembers);
-      const effectivePayerId = isCommonFund
-        ? currentUserId && members.some((m) => m.user_id === currentUserId)
-          ? currentUserId
-          : members[0]!.user_id
-        : payerId;
-
-      const { error: expenseError } = await createExpenseAction(tripId, {
-        title: parsed.data.title,
-        amount: parsedAmount,
-        currency,
-        payerId: effectivePayerId,
-        category: parsed.data.category,
-        notes: parsed.data.notes ?? null,
-        splitUserIds: splitMemberIds,
-      });
-
-      if (expenseError) throw new Error(expenseError.message);
-
-      resetForm();
-      setOpen(false);
-      onAdded?.();
-    } catch (err) {
-      console.error("Failed to add expense:", err);
-      setErrors({
-        form:
-          err instanceof Error && err.message
-            ? err.message
-            : "Thêm chi phí thất bại. Vui lòng thử lại.",
-      });
-    } finally {
-      setLoading(false);
+    setErrors({});
+    setSaving(true);
+    const { error } = await createExpenseAction(tripId, {
+      title: parsed.data.title,
+      amount: value,
+      currency,
+      payerId,
+      category: parsed.data.category,
+      notes: parsed.data.notes ?? null,
+      splitUserIds,
+    }).catch(() => ({ error: { message: "Không kết nối được máy chủ. Vui lòng thử lại." } }));
+    setSaving(false);
+    if (error) {
+      setErrors({ form: error.message });
+      return;
     }
+    onAdded?.();
+    onDone();
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger nativeButton={false} render={<div />}>{children}</DialogTrigger>
-      <DialogContent
-        className="brutal-card border border-white/70 rounded-xl sm:max-w-md p-0 overflow-y-auto max-h-[90vh]"
-        showCloseButton
-      >
-        <DialogHeader className="p-3 pb-0 sm:p-4 sm:pb-0">
-          <DialogTitle className="brutal-heading text-xl flex items-center gap-2">
-            <DollarSign className="size-5" strokeWidth={2.5} />
-            Thêm chi phí
-          </DialogTitle>
-        </DialogHeader>
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      {isCommonFund ? (
+        <p className="rounded-2xl bg-[#D3F3EE] px-4 py-3 text-sm">Khoản này trừ vào quỹ chung.</p>
+      ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-3 sm:p-4">
-          {errors.form && (
-            <div className="brutal-badge bg-red-200 text-red-800 w-full justify-center py-2">
-              {errors.form}
-            </div>
-          )}
-
-          {isCommonFund && (
-            <div className="border border-white/70 bg-[#7DD3FC]/20 p-3 brutal-shadow-sm rounded-lg">
-              <p className="text-xs font-bold text-[#123640]">
-                Quỹ chung
-              </p>
-              <p className="text-sm font-bold mt-1 text-gray-800">
-                Khoản chi trừ vào nồi cơm chung. Hệ thống vẫn lưu chia đều trong dữ liệu để
-                tương thích — không cần chọn người trả hay chia tay.
-              </p>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label className="font-bold text-xs">
-              Tiêu đề
-            </Label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ăn trưa, taxi, khách sạn..."
-              className="brutal-input w-full px-3 py-2 text-sm"
-            />
-            {errors.title && (
-              <p className="text-red-500 text-xs font-bold">{errors.title}</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="font-bold text-xs">
-                Số tiền
-              </Label>
-              {currency === "VND" ? (
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={amount}
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/\D/g, "");
-                    if (digits === "") {
-                      setAmount("");
-                      return;
-                    }
-                    const n = parseInt(digits, 10);
-                    if (!Number.isFinite(n) || n > Number.MAX_SAFE_INTEGER) return;
-                    setAmount(
-                      new Intl.NumberFormat("vi-VN", {
-                        maximumFractionDigits: 0,
-                      }).format(n)
-                    );
-                  }}
-                  placeholder="0"
-                  className="brutal-input w-full px-3 py-2 text-sm"
-                />
-              ) : (
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0"
-                  min="0"
-                  step="0.01"
-                  className="brutal-input w-full px-3 py-2 text-sm"
-                />
-              )}
-              {errors.amount && (
-                <p className="text-red-500 text-xs font-bold">
-                  {errors.amount}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="font-bold text-xs">
-                Tiền tệ
-              </Label>
-              <Select
-                value={currency}
-                onValueChange={(v) => {
-                  if (!v) return;
-                  const num = parseAmountInput(amount, currency);
-                  setCurrency(v);
-                  if (v === "VND") {
-                    setAmount(
-                      Number.isFinite(num) && num > 0
-                        ? new Intl.NumberFormat("vi-VN", {
-                            maximumFractionDigits: 0,
-                          }).format(Math.round(num))
-                        : ""
-                    );
-                  } else {
-                    setAmount(
-                      Number.isFinite(num) && num > 0
-                        ? String(Math.round(num * 100) / 100)
-                        : ""
-                    );
-                  }
-                }}
-              >
-                <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-xl">
-                  <SelectValue>
-                    {CURRENCIES.find((c) => c.value === currency)?.label ??
-                      currency}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="border border-white/70 rounded-xl brutal-shadow">
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="font-bold text-xs">
-              Danh mục
-            </Label>
-            <Select value={category} onValueChange={(v) => v && setCategory(v)}>
-              <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-xl">
-                <SelectValue placeholder="Chọn danh mục">
-                  {CATEGORIES.find((c) => c.value === category)?.label ??
-                    "Chọn danh mục"}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="border border-white/70 rounded-xl brutal-shadow">
-                {CATEGORIES.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {!isCommonFund && (
-            <div className="space-y-1.5">
-              <Label className="font-bold text-xs">
-                Người trả
-              </Label>
-              <Select value={payerId} onValueChange={(v) => v && setPayerId(v)}>
-                <SelectTrigger className="brutal-input w-full px-3 py-2 h-auto text-sm rounded-xl">
-                  <SelectValue placeholder="Chọn người trả">
-                    {members.find((m) => m.user_id === payerId)?.profiles.display_name ?? "Chọn người trả"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="border border-white/70 rounded-xl brutal-shadow">
-                  {members.map((m) => (
-                    <SelectItem key={m.user_id} value={m.user_id}>
-                      {m.profiles.display_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label className="font-bold text-xs">
-              Ghi chú
-            </Label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ghi chú..."
-              rows={2}
-              className="brutal-input w-full px-3 py-2 text-sm resize-none"
-            />
-          </div>
-
-          {!isCommonFund && (
-            <div className="space-y-2">
-              <Label className="font-bold text-xs">
-                Chia cho
-              </Label>
-              <div className="grid grid-cols-2 gap-2">
-                {members.map((m) => {
-                  const checked = selectedMembers.has(m.user_id);
-                  return (
-                    <label
-                      key={m.user_id}
-                      className={cn(
-                        "flex items-center gap-2 p-2 border border-white/70 cursor-pointer transition-all duration-100 select-none rounded-lg",
-                        checked
-                          ? "bg-[#FFD9BF] brutal-shadow-sm"
-                          : "bg-white/40 hover:bg-white/90"
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleMember(m.user_id)}
-                        className="size-4"
-                      />
-                      <span className="text-sm font-bold truncate">
-                        {m.profiles.display_name}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              {errors.split_among && (
-                <p className="text-red-500 text-xs font-bold">
-                  {errors.split_among}
-                </p>
-              )}
-            </div>
-          )}
-
-          {!isCommonFund && splitAmount > 0 && (
-            <div className="border border-white/70 bg-yellow-100 p-3 brutal-shadow-sm rounded-lg">
-              <p className="text-xs font-bold text-gray-600 mb-1">
-                Xem trước
-              </p>
-              <p className="brutal-heading text-lg">
-                {formatVND(splitAmount)}{" "}
-                <span className="text-sm font-bold normal-case">
-                  mỗi người ({selectedMembers.size} thành viên)
-                </span>
-              </p>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="brutal-btn-orange w-full py-3 text-sm disabled:opacity-50"
+      <div>
+        <label htmlFor="expense-amount" className="mb-1.5 block text-sm font-semibold">
+          Số tiền
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="expense-amount"
+            inputMode={currency === "VND" ? "numeric" : "decimal"}
+            autoComplete="off"
+            value={amount}
+            onChange={(e) => changeAmount(e.target.value)}
+            placeholder="0"
+            aria-invalid={errors.amount ? true : undefined}
+            className="brutal-input brutal-heading h-16 min-w-0 flex-1 px-4 text-3xl tabular-nums aria-invalid:border-[#B42318]"
+          />
+          <select
+            aria-label="Tiền tệ"
+            value={currency}
+            onChange={(e) => changeCurrency(e.target.value)}
+            className="brutal-input h-16 shrink-0 px-3 text-base font-semibold"
           >
-            {loading ? "Đang thêm..." : "Thêm chi phí"}
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
+            {CURRENCIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+        <FieldError>{errors.amount}</FieldError>
+      </div>
+
+      <FormField id="expense-title" label="Chi cho việc gì" error={errors.title}>
+        <input
+          id="expense-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Ăn trưa, taxi, khách sạn..."
+          aria-invalid={errors.title ? true : undefined}
+          className={fieldClass}
+        />
+      </FormField>
+
+      <ChoiceChips
+        legend="Danh mục"
+        name="expense-category"
+        options={CATEGORIES}
+        selected={(v) => v === category}
+        onToggle={setCategory}
+      />
+
+      {isCommonFund ? null : (
+        <>
+          <ChoiceChips
+            legend="Người trả"
+            name="expense-payer"
+            options={people}
+            selected={(v) => v === payerId}
+            onToggle={setPayerId}
+          />
+          <div>
+            <ChoiceChips
+              legend="Chia cho"
+              name="expense-sharers"
+              type="checkbox"
+              options={people}
+              selected={(v) => sharers.has(v)}
+              onToggle={(id) =>
+                setSharers((prev) => {
+                  const next = new Set(prev);
+                  if (!next.delete(id)) next.add(id);
+                  return next;
+                })
+              }
+              action={
+                sharers.size < everyone.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setSharers(new Set(everyone))}
+                    className="-my-3 min-h-11 px-2 text-sm font-semibold text-[#9E340A] underline underline-offset-2"
+                  >
+                    Chọn tất cả
+                  </button>
+                ) : null
+              }
+            />
+            <FieldError>{errors.split_among}</FieldError>
+          </div>
+        </>
+      )}
+
+      {notesOpen ? (
+        <FormField id="expense-notes" label="Ghi chú">
+          <textarea
+            id="expense-notes"
+            autoFocus
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            className={textareaClass}
+          />
+        </FormField>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setNotesOpen(true)}
+          className="-my-2 flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#9E340A]"
+        >
+          <Plus className="size-4" strokeWidth={2.5} aria-hidden />
+          Thêm ghi chú
+        </button>
+      )}
+
+      <FormAlert>{errors.form}</FormAlert>
+
+      <DialogActions>
+        {!isCommonFund && each > 0 ? (
+          <p className="mb-2 text-center text-sm" aria-live="polite">
+            Mỗi người <strong className="tabular-nums">{formatMoney(each, currency)}</strong>, chia{" "}
+            {sharers.size} người
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          disabled={saving}
+          className="brutal-btn-lime min-h-12 w-full text-base disabled:opacity-60"
+        >
+          {saving ? "Đang thêm" : "Thêm chi phí"}
+        </button>
+      </DialogActions>
+    </form>
   );
 }

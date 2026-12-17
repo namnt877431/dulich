@@ -19,7 +19,7 @@ const NOMINATIM_LOW_IMPORTANCE_THRESHOLD = 0.5;
 /** HTML đôi khi nhúng sai điểm; tin Nominatim từ q= nếu lệch xa (km). */
 const GEOCODE_HTML_RECONCILE_KM = 35;
 /** Tọa độ từ URL/HTML hoặc Vietmap (theo q=) — không Nominatim (đoán). */
-const STRICT_FAST_TOTAL_MS = 6_000;
+const STRICT_FAST_TOTAL_MS = 10_000;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

@@ -28,12 +28,12 @@ export function TripCard({ trip, index }: { trip: TripWithMembers; index: number
       className={cn("ticket rise-in group flex h-full flex-col", p.phase === "past" && "ticket-used")}
       style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
     >
-      <div className="flex flex-1 flex-col p-6 pb-5">
+      <div className="flex flex-1 flex-col p-5 pb-4 sm:p-6 sm:pb-5">
         <h3 className="brutal-heading line-clamp-2 text-xl font-semibold leading-tight">{trip.name}</h3>
         {trip.description ? (
           <p className="mt-1 line-clamp-2 text-sm text-[#123640]/75">{trip.description}</p>
         ) : null}
-        <div className="mt-auto flex items-center gap-3 pt-6">
+        <div className="mt-auto flex items-center gap-3 pt-4 sm:pt-6">
           <Stop date={trip.start_date} align="left" />
           <div className="relative flex h-6 flex-1 items-center" aria-hidden="true">
             <span className="h-0 w-full border-t-2 border-dotted border-[#123640]/35" />

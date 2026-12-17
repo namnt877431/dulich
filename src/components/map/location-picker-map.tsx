@@ -9,8 +9,8 @@ const Inner = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[220px] w-full items-center justify-center border border-white/70 bg-neutral-100 text-xs font-bold rounded-lg">
-        Đang tải bản đồ…
+      <div className="flex h-12 w-full items-center rounded-xl bg-white/60 px-4 text-sm text-[#123640]/75">
+        Đang tải ô tìm địa điểm
       </div>
     ),
   }

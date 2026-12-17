@@ -24,13 +24,7 @@ type SearchHit =
 const SEARCH_DEBOUNCE_MS = 300;
 const searchCache = new Map<string, SearchHit[]>();
 
-function PanToPick({
-  lat,
-  lng,
-}: {
-  lat: number | null;
-  lng: number | null;
-}) {
+function PanToPick({ lat, lng }: { lat: number | null; lng: number | null }) {
   const map = useMap();
   useEffect(() => {
     if (lat == null || lng == null) return;
@@ -53,8 +47,14 @@ function MapClickLayer({
 }
 
 export interface LocationPickerMapInnerProps {
-  /** Đổi key khi mở dialog / mục khác để reset tâm bản đồ. */
-  mapKey: string;
+  mapVisible: boolean;
+  /** Ô tìm kiếm ẩn đi khi đã có vị trí */
+  searchVisible: boolean;
+  query: string;
+  onQueryChange: (value: string) => void;
+  /** Link thì nơi gọi tự đọc, ở đây không tìm kiếm */
+  isLink: (value: string) => boolean;
+  searchAction?: React.ReactNode;
   latitude: number | null;
   longitude: number | null;
   onPositionChange: (lat: number, lng: number) => void;
@@ -63,14 +63,19 @@ export interface LocationPickerMapInnerProps {
 }
 
 export function LocationPickerMapInner({
-  mapKey,
+  mapVisible,
+  searchVisible,
+  query,
+  onQueryChange,
+  isLink,
+  searchAction,
   latitude,
   longitude,
   onPositionChange,
   onGeocodePick,
 }: LocationPickerMapInnerProps) {
   const hasPoint = latitude != null && longitude != null;
-  const [searchQ, setSearchQ] = useState("");
+  const searchQ = isLink(query) ? "" : query;
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -143,13 +148,13 @@ export function LocationPickerMapInner({
         iconSize: [18, 18],
         iconAnchor: [9, 9],
       }),
-    []
+    [],
   );
 
   function applyPick(lat: number, lon: number, label: string) {
     onPositionChange(lat, lon);
     onGeocodePick?.(lat, lon, label);
-    setSearchQ("");
+    onQueryChange("");
     setHits([]);
     setListOpen(false);
   }
@@ -164,7 +169,7 @@ export function LocationPickerMapInner({
     try {
       const res = await fetch(
         `/api/place-detail?refid=${encodeURIComponent(h.refId)}`,
-        { signal: AbortSignal.timeout(10_000) }
+        { signal: AbortSignal.timeout(10_000) },
       );
       const data = (await res.json()) as { lat?: number; lon?: number };
       if (
@@ -177,7 +182,7 @@ export function LocationPickerMapInner({
       applyPick(data.lat, data.lon, h.name || h.displayName);
     } catch {
       setSearchError(
-        "Không lấy được tọa độ địa điểm này. Thử kết quả khác hoặc chấm trên bản đồ."
+        "Không lấy được tọa độ địa điểm này. Thử kết quả khác hoặc chấm trên bản đồ.",
       );
     } finally {
       setResolvingPick(false);
@@ -185,42 +190,56 @@ export function LocationPickerMapInner({
   }
 
   return (
-    <div ref={wrapRef} className="space-y-1">
-      <div className="relative z-[5000]">
-        <div className="relative flex items-center">
-          <Search
-            className="absolute left-2.5 text-[#123640] pointer-events-none"
-            size={14}
-            strokeWidth={2.5}
-          />
-          <input
-            type="search"
-            value={searchQ}
-            onChange={(e) => {
-              setSearchQ(e.target.value);
-              setListOpen(true);
-            }}
-            onFocus={() => setListOpen(true)}
-            placeholder="Tìm quán, địa điểm, địa chỉ…"
-            className="brutal-input w-full py-2 pl-8 pr-2 text-sm font-bold border border-white/70 rounded-xl"
-            autoComplete="off"
-            aria-autocomplete="list"
-            aria-expanded={listOpen && hits.length > 0}
-          />
+    <div ref={wrapRef} className="space-y-2">
+      <div className={searchVisible ? "relative z-[5000]" : "hidden"}>
+        <label
+          htmlFor="place-search"
+          className="mb-1.5 block text-sm font-semibold"
+        >
+          Địa điểm
+        </label>
+        <div className="flex gap-2">
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <Search
+              className="pointer-events-none absolute left-4 size-[1.1rem] text-[#123640]/70"
+              strokeWidth={2}
+              aria-hidden
+            />
+            <input
+              id="place-search"
+              type="search"
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => {
+                onQueryChange(e.target.value);
+                setListOpen(true);
+              }}
+              onFocus={() => setListOpen(true)}
+              placeholder="Tên nơi hoặc link Maps"
+              className="brutal-input h-12 w-full pl-11 pr-3 text-base"
+              autoComplete="off"
+              role="combobox"
+              aria-controls="place-hits"
+              aria-autocomplete="list"
+              aria-expanded={listOpen && hits.length > 0}
+            />
+          </div>
+          {searchAction}
         </div>
         {(searching || resolvingPick) && (
-          <p className="text-[10px] font-bold text-neutral-500 mt-0.5">
-            {resolvingPick ? "Đang lấy vị trí…" : "Đang tìm…"}
+          <p className="mt-1.5 text-sm text-[#123640]/80">
+            {resolvingPick ? "Đang lấy vị trí" : "Đang tìm"}
           </p>
         )}
         {searchError && !searching && !resolvingPick && (
-          <p className="text-[10px] font-bold text-red-600 mt-0.5">
+          <p className="mt-1.5 text-sm font-semibold text-[#B42318]">
             {searchError}
           </p>
         )}
         {listOpen && hits.length > 0 && (
           <ul
-            className="absolute left-0 right-0 top-full mt-0.5 max-h-56 overflow-y-auto border border-white/70 bg-white/70 brutal-shadow z-[5001] rounded-lg"
+            className="absolute inset-x-0 top-full z-[5001] mt-1 max-h-72 overflow-y-auto rounded-2xl border border-[#123640]/10 bg-white p-1 brutal-shadow"
+            id="place-hits"
             role="listbox"
           >
             {hits.map((h, i) => (
@@ -232,7 +251,7 @@ export function LocationPickerMapInner({
                 <button
                   type="button"
                   disabled={resolvingPick}
-                  className="w-full text-left px-2 py-1.5 text-[11px] font-bold hover:bg-[#5EEAD4]/70 border-b border-white/70 last:border-b-0 disabled:opacity-60"
+                  className="min-h-12 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-[#FFE9DA] disabled:opacity-60"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void selectHit(h)}
                 >
@@ -240,7 +259,7 @@ export function LocationPickerMapInner({
                     <>
                       <span className="block">{h.name}</span>
                       {h.address && (
-                        <span className="block font-normal text-neutral-600">
+                        <span className="block text-[0.8rem] font-normal text-[#123640]/80">
                           {h.address}
                         </span>
                       )}
@@ -255,23 +274,24 @@ export function LocationPickerMapInner({
         )}
       </div>
 
-      <MapContainer
-        key={mapKey}
-        center={VIETNAM_CENTER}
-        zoom={DEFAULT_ZOOM}
-        className="h-[220px] w-full border border-white/70 z-0 rounded-xl"
-        scrollWheelZoom
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapClickLayer onPick={onPositionChange} />
-        <PanToPick lat={latitude} lng={longitude} />
-        {hasPoint && (
-          <Marker position={[latitude!, longitude!]} icon={icon} />
-        )}
-      </MapContainer>
+      {mapVisible ? (
+        <MapContainer
+          center={hasPoint ? [latitude!, longitude!] : VIETNAM_CENTER}
+          zoom={hasPoint ? 14 : DEFAULT_ZOOM}
+          className="z-0 h-36 w-full rounded-2xl"
+          scrollWheelZoom
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <MapClickLayer onPick={onPositionChange} />
+          <PanToPick lat={latitude} lng={longitude} />
+          {hasPoint && (
+            <Marker position={[latitude!, longitude!]} icon={icon} />
+          )}
+        </MapContainer>
+      ) : null}
     </div>
   );
 }

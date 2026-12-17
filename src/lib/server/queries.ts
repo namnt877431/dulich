@@ -5,9 +5,11 @@ import type {
   ExpenseSplit,
   ExpenseWithSplits,
   ItineraryItem,
+  PackingItem,
   Profile,
   Trip,
   TripMember,
+  TripNote,
   TripWithMembers,
 } from "@/lib/types/database";
 
@@ -90,6 +92,30 @@ export async function listItinerary(tripId: string): Promise<ItineraryItem[]> {
     where trip_id = ${tripId}
     order by day_number asc, sort_order asc
   `;
+}
+
+export type TripPrep = { packing: PackingItem[]; notes: TripNote[] };
+
+/** Đồ cần mang và lưu ý. Lưu ý trước khi đi đứng trước. */
+export async function listPrep(tripId: string): Promise<TripPrep> {
+  const sql = getSql();
+  const [packing, notes] = await Promise.all([
+    sql<PackingItem[]>`
+      select i.*, coalesce(
+        array_agg(c.user_id::text) filter (where c.user_id is not null), '{}'
+      ) as checked_by
+      from packing_items i
+      left join packing_checks c on c.item_id = i.id
+      where i.trip_id = ${tripId}
+      group by i.id
+      order by i.created_at asc, i.id asc
+    `,
+    sql<TripNote[]>`
+      select * from trip_notes where trip_id = ${tripId}
+      order by scope asc, created_at desc
+    `,
+  ]);
+  return { packing: [...packing], notes: [...notes] };
 }
 
 /** Chi phí kèm người trả (profiles) và các phần chia (expense_splits[].profiles). */

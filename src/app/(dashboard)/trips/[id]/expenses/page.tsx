@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Receipt } from "lucide-react";
+import { PiggyBank, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MemberMultiFilter } from "@/components/expenses/member-multi-filter";
 import { deleteExpenseAction } from "@/app/actions/expenses";
@@ -9,20 +9,23 @@ import { useTrip } from "@/components/trips/trip-data";
 import { ExpenseList } from "@/components/expenses/expense-list";
 import { AddExpenseDialog } from "@/components/expenses/add-expense-dialog";
 import { BalanceSummary } from "@/components/expenses/balance-summary";
-import { TripFundControls } from "@/components/expenses/trip-fund-controls";
+import { SpendSummary } from "@/components/expenses/spend-summary";
+import { ExpenseModeSwitch } from "@/components/expenses/expense-mode-switch";
+import { FundDialog } from "@/components/expenses/fund-dialog";
 import { ShareTripButton } from "@/components/trips/share-trip-button";
 import {
   computeMemberNetBalances,
   computeSplitwiseSettlements,
 } from "@/lib/utils/splitwise-settlements";
 
-function formatVND(amount: number): string {
-  return new Intl.NumberFormat("vi-VN").format(Math.round(amount)) + " ₫";
-}
+const whiteButton =
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-white/90 text-sm font-semibold text-[#123640] disabled:opacity-60";
 
 export default function ExpensesPage() {
   const { tripId, trip, members, expenses, me, isOwner, canEdit, refresh } = useTrip();
   const expenseMode = trip.expense_mode === "common_fund" ? "common_fund" : "splitwise";
+  const isFund = expenseMode === "common_fund";
+  const fund = isFund ? Number(trip.common_fund_initial ?? 0) : 0;
   const [payerFilterIds, setPayerFilterIds] = useState<string[]>([]);
   /** Chỉ dùng trên màn hình hẹp; màn hình rộng hiện cả hai cột */
   const [view, setView] = useState<"list" | "settle">("list");
@@ -32,8 +35,6 @@ export default function ExpensesPage() {
     if (error) window.alert(error.message);
     await refresh("expenses");
   }
-
-  const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
 
   const expensesForList = useMemo(() => {
     if (payerFilterIds.length === 0) return expenses;
@@ -53,7 +54,6 @@ export default function ExpensesPage() {
   // Vài khoản thì nhìn là thấy, không cần bộ lọc
   const showPayerFilter = expenses.length >= 6 || payerFilterIds.length > 0;
 
-
   const showBalanceBlock =
     expenseMode === "splitwise" &&
     expenses.length > 0 &&
@@ -67,28 +67,25 @@ export default function ExpensesPage() {
   return (
     <div
       className={cn(
-        "mx-auto max-w-2xl space-y-4 py-2 sm:space-y-6 sm:py-4",
-        showBalanceBlock && "lg:max-w-5xl"
+        "mx-auto max-w-2xl space-y-3 sm:space-y-5",
+        showBalanceBlock && "lg:max-w-5xl",
+        isFund && "lg:max-w-4xl"
       )}
     >
-      <div className="sun-card p-5 sm:p-7">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-medium">
-              {expenseMode === "common_fund" ? "Tổng đã chi (quỹ)" : "Tổng chi phí"}
-            </p>
-            <p className="brutal-heading mt-0.5 text-4xl leading-tight tabular-nums !text-white sm:text-5xl">
-              {formatVND(totalExpenses)}
-            </p>
-            {showBalanceBlock && myBalance !== 0 ? (
-              <p className="mt-2 w-fit rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#123640]">
-                {myBalance > 0 ? "Bạn được nhận lại " : "Bạn cần trả "}
-                <span className="tabular-nums">{formatVND(Math.abs(myBalance))}</span>
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex items-center gap-2">
+      <div
+        className={cn(
+          "sun-card flex flex-col gap-3 p-4 sm:gap-6 sm:p-5",
+          isFund ? "lg:flex-row lg:items-center" : "sm:flex-row sm:items-center"
+        )}
+      >
+        <SpendSummary
+          label={isFund ? "Đã chi, chưa nhập tiền góp" : "Tổng chi phí"}
+          expenses={expenses}
+          balance={showBalanceBlock ? myBalance : 0}
+          fund={fund}
+        />
+        <div className="flex shrink-0 items-center gap-2">
+          {canEdit ? (
             <AddExpenseDialog
               tripId={tripId}
               members={members}
@@ -96,29 +93,27 @@ export default function ExpensesPage() {
               currentUserId={me.id}
               onAdded={() => void refresh("expenses")}
             >
-              <button className="brutal-btn-orange min-h-12 flex-1 px-5 text-sm sm:flex-none">
+              <button className="brutal-btn-orange min-h-11 flex-1 px-5 text-sm sm:flex-none">
                 Thêm chi phí
               </button>
             </AddExpenseDialog>
-            <ShareTripButton
-              tripId={tripId}
-              scope="expenses"
-              label="Chia sẻ"
-              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-white/90 px-4 text-sm font-semibold text-[#123640] disabled:opacity-60"
-            />
-          </div>
+          ) : null}
+          {canEdit && isFund ? (
+            <FundDialog>
+              <button className={cn(whiteButton, "gap-1.5 px-4 max-sm:flex-1")}>
+                <PiggyBank className="size-4" strokeWidth={2} aria-hidden />
+                Góp quỹ
+              </button>
+            </FundDialog>
+          ) : null}
+          <ShareTripButton
+            tripId={tripId}
+            scope="expenses"
+            label={<span className={isFund ? "max-sm:sr-only" : undefined}>Chia sẻ</span>}
+            className={cn(whiteButton, "gap-1.5", isFund ? "max-sm:size-11 sm:px-4" : "px-4")}
+          />
         </div>
       </div>
-
-      <TripFundControls
-        tripId={tripId}
-        expenseMode={expenseMode}
-        commonFundInitial={Number(trip.common_fund_initial ?? 0)}
-        totalSpentVnd={totalExpenses}
-        memberCount={members.length}
-        canEdit={canEdit}
-        onUpdated={() => void refresh("trip")}
-      />
 
       {showBalanceBlock ? (
         <div
@@ -217,6 +212,8 @@ export default function ExpensesPage() {
           </section>
         ) : null}
       </div>
+
+      <ExpenseModeSwitch />
     </div>
   );
 }

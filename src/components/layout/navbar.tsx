@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Plane, LogOut } from "lucide-react";
+import { Download, Plane, LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { clearUserCache, useUser } from "@/lib/hooks/use-user";
 import {
@@ -14,6 +14,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
+import { InstallGuide, useInstallApp } from "@/components/pwa/install-app";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useTripTitle } from "@/components/trips/trip-title-context";
 
@@ -21,6 +22,7 @@ export function Navbar() {
   const { tripTitle } = useTripTitle();
   const { user } = useUser();
   const [loggingOut, setLoggingOut] = useState(false);
+  const { state, canInstall, install, guideOpen, setGuideOpen } = useInstallApp();
 
   async function handleSignOut() {
     if (loggingOut) return;
@@ -30,6 +32,10 @@ export function Navbar() {
       const { error } = await signOutAction();
       if (error) throw new Error(error.message);
       clearUserCache();
+      // Bản lưu để xem khi mất mạng có dữ liệu chuyến đi: xóa khi đăng xuất
+      if ("caches" in window) {
+        await Promise.all((await caches.keys()).map((k) => caches.delete(k))).catch(() => {});
+      }
       window.location.href = "/login";
     } catch {
       // Nếu có lỗi, cho phép thử lại
@@ -78,9 +84,12 @@ export function Navbar() {
             className="group flex w-fit max-w-full items-center gap-3"
           >
             <span className="flex items-center gap-2">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#D64C15] text-white transition-transform duration-500 group-hover:rotate-45">
-                <Plane className="h-[1.15rem] w-[1.15rem]" strokeWidth={2} />
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/icons/icon.svg"
+                alt="Du Lịch Zi Zu"
+                className="size-10 shrink-0 rounded-full transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+              />
               <span className="brutal-heading hidden whitespace-nowrap text-lg font-semibold sm:inline">
                 Du Lịch Zi Zu
               </span>
@@ -96,7 +105,7 @@ export function Navbar() {
         <div className="flex shrink-0 items-center gap-3">
           {user && (
             <DropdownMenu>
-              <DropdownMenuTrigger className="cursor-pointer outline-none">
+              <DropdownMenuTrigger aria-label="Tài khoản" className="grid size-11 cursor-pointer place-items-center rounded-full">
                 <Avatar className="border border-white/80 shadow-[0_4px_12px_-4px_rgba(15,42,51,0.35)]">
                   <AvatarFallback className="bg-gradient-to-br from-[#FDE68A] to-[#FDA4AF] text-xs font-bold text-[#123640]">
                     {initials}
@@ -120,6 +129,15 @@ export function Navbar() {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator className="h-px bg-[#123640]/10" />
                 <DropdownMenuGroup>
+                  {canInstall ? (
+                    <DropdownMenuItem
+                      className="min-h-10 cursor-pointer gap-2 font-medium text-[#123640] hover:bg-white/50"
+                      onClick={install}
+                    >
+                      <Download className="h-4 w-4" strokeWidth={2} />
+                      Cài ứng dụng
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem
                     className="cursor-pointer gap-2 font-medium text-[#123640] hover:bg-white/50"
                     onClick={handleSignOut}
@@ -134,6 +152,7 @@ export function Navbar() {
         </div>
       </div>
       </nav>
+      <InstallGuide state={state} open={guideOpen} onOpenChange={setGuideOpen} />
     </>
   );
 }

@@ -9,6 +9,7 @@ import { clearUserCache } from "@/lib/hooks/use-user";
 import { loginSchema, type LoginInput } from "@/lib/validations";
 import { AuthField } from "@/components/layout/auth-field";
 import { AuthScene } from "@/components/layout/auth-scene";
+import { InstallLink } from "@/components/pwa/install-app";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -111,10 +112,11 @@ export default function LoginPage() {
         </button>
         <p className="text-center text-sm">
           Chưa có tài khoản?
-          <Link href="/register" className="ml-1.5 font-semibold underline decoration-2 underline-offset-4">
+          <Link href="/register" className="-my-3 ml-1.5 inline-block py-3 font-semibold underline decoration-2 underline-offset-4">
             Đăng ký
           </Link>
         </p>
+        <InstallLink />
       </form>
     </AuthScene>
   );

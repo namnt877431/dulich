@@ -1,10 +1,20 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { tripPhase, type TripPhase } from "@/lib/utils/trip-countdown";
 
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 
 /** Mặt số: vạch quay, cung cam càng sát ngày đi càng đầy (mốc 60 ngày) hoặc đầy dần theo số ngày đã đi. */
-export function DialFace({ phase: p, caption }: { phase: TripPhase; caption?: string }) {
+export function DialFace({
+  phase: p,
+  caption,
+  size = "full",
+}: {
+  phase: TripPhase;
+  caption?: string;
+  /** Cỡ dưới md: mini cho mặt 64px, small cho mặt khoảng 120px. Từ md luôn đầy đủ. */
+  size?: "mini" | "small" | "full";
+}) {
   const active = p.phase === "active";
   const ratio = active ? p.days / p.length : Math.max(0.04, 1 - Math.min(p.days, 60) / 60);
   return (
@@ -35,11 +45,41 @@ export function DialFace({ phase: p, caption }: { phase: TripPhase; caption?: st
           transform="rotate(-90 130 130)"
         />
       </svg>
-      <span className="relative flex max-w-[62%] flex-col items-center text-center">
+      {/* Mặt nhỏ trên điện thoại: chỉ con số và đơn vị */}
+      <span
+        className={cn(
+          "relative flex flex-col items-center leading-none md:hidden",
+          size === "full" && "hidden"
+        )}
+      >
+        <span className="sr-only">{active ? "Đang ở ngày" : "Khởi hành sau"}</span>
+        <span
+          className={cn(
+            "brutal-heading font-semibold tabular-nums",
+            size === "mini" ? "text-lg leading-none" : "text-3xl leading-none"
+          )}
+        >
+          {p.days}
+          {active ? (
+            <span className={size === "mini" ? "text-xs" : "text-lg"}>/{p.length}</span>
+          ) : null}
+        </span>
+        <span
+          className={cn("font-medium text-[#123640]/80", size === "mini" ? "text-[11px]" : "text-sm")}
+        >
+          ngày
+        </span>
+      </span>
+      <span
+        className={cn(
+          "relative flex max-w-[62%] flex-col items-center text-center",
+          size !== "full" && "max-md:hidden"
+        )}
+      >
         <span className="text-xs font-medium text-[#123640]/80">
           {active ? "Đang ở ngày" : "Khởi hành sau"}
         </span>
-        <span className="brutal-heading text-6xl font-semibold leading-none tabular-nums sm:text-7xl">
+        <span className="brutal-heading text-6xl font-semibold leading-none tabular-nums">
           {p.days}
         </span>
         <span className="text-xs font-medium text-[#123640]/80">
@@ -60,9 +100,9 @@ export function TripDial({ id, name, start, end }: { id: string; name: string; s
   return (
     <Link
       href={`/trips/${id}`}
-      className="glass-lens group relative grid aspect-square w-60 shrink-0 place-items-center rounded-full sm:w-72"
+      className="glass-lens group relative grid aspect-square w-28 shrink-0 place-items-center rounded-full md:w-64"
     >
-      <DialFace phase={tripPhase(start, end)} caption={name} />
+      <DialFace phase={tripPhase(start, end)} caption={name} size="small" />
     </Link>
   );
 }

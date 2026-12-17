@@ -3,12 +3,12 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Chặn sớm người chưa đăng nhập (chỉ xem có cookie phiên hay không — rẻ, không gọi DB).
  * Kiểm tra phiên thật nằm ở server: getCurrentUser()/requireUser() trong mỗi trang,
- * Server Action và Route Handler. Cookie hợp lệ được gia hạn thêm 30 ngày mỗi lần điều hướng.
+ * Server Action và Route Handler. Cookie hợp lệ được gia hạn thêm 180 ngày mỗi lần điều hướng.
  *
  * Giữ đồng bộ tên cookie / số ngày với src/lib/server/session.ts.
  */
 const SESSION_COOKIE = "dl_session";
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 180;
 
 const PUBLIC_PREFIXES = ["/login", "/register", "/share", "/api/healthz"];
 
@@ -55,6 +55,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|icon|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|icons/|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
