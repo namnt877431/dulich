@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, Plane, LogOut } from "lucide-react";
+import { Bell, Download, Plane, LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { clearUserCache, useUser } from "@/lib/hooks/use-user";
 import {
@@ -15,6 +15,7 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { InstallGuide, useInstallApp } from "@/components/pwa/install-app";
+import { forgetThisDevice, NotifySettings } from "@/components/pwa/notify-settings";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useTripTitle } from "@/components/trips/trip-title-context";
 
@@ -24,11 +25,15 @@ export function Navbar() {
   const [loggingOut, setLoggingOut] = useState(false);
   const { state, canInstall, install, guideOpen, setGuideOpen } = useInstallApp();
 
+  const [notifyOpen, setNotifyOpen] = useState(false);
+
   async function handleSignOut() {
     if (loggingOut) return;
     setLoggingOut(true);
 
     try {
+      // Máy này thôi nhận thông báo của tài khoản vừa đăng xuất
+      await forgetThisDevice();
       const { error } = await signOutAction();
       if (error) throw new Error(error.message);
       clearUserCache();
@@ -129,6 +134,13 @@ export function Navbar() {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator className="h-px bg-[#123640]/10" />
                 <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    className="min-h-10 cursor-pointer gap-2 font-medium text-[#123640] hover:bg-white/50"
+                    onClick={() => setNotifyOpen(true)}
+                  >
+                    <Bell className="h-4 w-4" strokeWidth={2} />
+                    Thông báo
+                  </DropdownMenuItem>
                   {canInstall ? (
                     <DropdownMenuItem
                       className="min-h-10 cursor-pointer gap-2 font-medium text-[#123640] hover:bg-white/50"
@@ -153,6 +165,7 @@ export function Navbar() {
       </div>
       </nav>
       <InstallGuide state={state} open={guideOpen} onOpenChange={setGuideOpen} />
+      {notifyOpen ? <NotifySettings open onOpenChange={setNotifyOpen} /> : null}
     </>
   );
 }

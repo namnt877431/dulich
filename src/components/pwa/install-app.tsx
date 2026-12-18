@@ -118,12 +118,12 @@ export function InstallLink() {
   );
 }
 
-function subscribeDismissed(onChange: () => void) {
+export function subscribeInstallDismissed(onChange: () => void) {
   addEventListener(DISMISS_KEY, onChange);
   return () => removeEventListener(DISMISS_KEY, onChange);
 }
 
-function readDismissed() {
+export function readInstallDismissed() {
   try {
     return localStorage.getItem(DISMISS_KEY) === "1";
   } catch {
@@ -134,7 +134,7 @@ function readDismissed() {
 /** Lời mời cài ở trang chủ, đóng một lần là thôi. Sau đó vẫn cài được từ menu tài khoản. */
 export function InstallBanner() {
   const { state, canInstall, install, guideOpen, setGuideOpen } = useInstallApp();
-  const dismissed = useSyncExternalStore(subscribeDismissed, readDismissed, () => true);
+  const dismissed = useSyncExternalStore(subscribeInstallDismissed, readInstallDismissed, () => true);
   // Máy tính không có nút cài sẵn thì không mời, vì chưa chắc trình duyệt hỗ trợ
   if (!canInstall || dismissed || state === "desktop") return null;
 
