@@ -17,6 +17,10 @@ await writeFile("public/icons/icon-512.png", await png(svg, 512));
 await writeFile("public/icons/maskable-512.png", await png(square, 512));
 await writeFile("public/icons/apple-touch-icon.png", await png(square, 180));
 
+// Biểu tượng nhỏ trên thanh trạng thái Android: chỉ dùng độ trong suốt, nên vẽ máy bay một màu
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 96 340 300"><path d="M408 122 124 236l92 42Z" fill="#fff"/><path d="M408 122 216 278l14 88Z" fill="#fff" opacity=".75"/><path d="M408 122 252 294l76 40Z" fill="#fff"/></svg>`;
+await writeFile("public/icons/badge-96.png", await sharp(Buffer.from(badge), { density: 300 }).resize(96, 96, { fit: "contain", background: "#0000" }).png().toBuffer());
+
 // favicon.ico chứa PNG 48px
 const small = await png(svg, 48);
 const head = Buffer.alloc(22);

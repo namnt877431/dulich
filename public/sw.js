@@ -3,7 +3,7 @@
  * - Provides basic caching for same-origin GET requests
  */
 
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `dulich-cache-${VERSION}`;
 
 // Trang chưa từng mở thì không có bản lưu: báo mất mạng thay vì màn hình lỗi của trình duyệt.
@@ -95,5 +95,44 @@ self.addEventListener("fetch", (event) => {
       }
       return fresh;
     })().catch(() => caches.match(req))
+  );
+});
+
+// Thông báo đẩy từ máy chủ (xem src/lib/server/push.ts)
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data && event.data.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Du Lịch Zi Zu", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      tag: data.tag,
+      renotify: !!data.tag,
+      lang: "vi",
+      data: { url: data.url || "/" },
+    })
+  );
+});
+
+// Bấm vào thông báo: dùng lại cửa sổ app đang mở, không thì mở mới
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        if (open.url !== target && "navigate" in open) await open.navigate(target).catch(() => {});
+        return;
+      }
+      await self.clients.openWindow(target);
+    })()
   );
 });

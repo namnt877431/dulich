@@ -10,6 +10,7 @@ import {
 } from "@/lib/server/authz";
 import { ActionFail, runAction } from "@/lib/server/action-result";
 import { publishTripChange } from "@/lib/server/events";
+import { noticePrep } from "@/lib/server/notify";
 import { listPrep, type TripPrep } from "@/lib/server/queries";
 import type { NoteScope, PackingKind } from "@/lib/types/database";
 
@@ -60,6 +61,7 @@ export async function addPackingItemsAction(tripId: string, titles: string[], ki
     const { user } = await requireTripEditor(tripId);
     const list = z.array(titleSchema).min(1).max(50, "Thêm tối đa 50 món mỗi lần").parse(titles);
     const k = kindSchema.parse(kind);
+    let added: string[] = [];
     await getSql().begin(async (tx) => {
       const current = await tx<{ title: string; kind: PackingKind }[]>`
         select title, kind from packing_items where trip_id = ${tripId}
@@ -72,6 +74,7 @@ export async function addPackingItemsAction(tripId: string, titles: string[], ki
       if (current.length + fresh.length > MAX_ITEMS) {
         throw new ActionFail(`Danh sách tối đa ${MAX_ITEMS} món`);
       }
+      added = fresh;
       for (const title of fresh) {
         await tx`
           insert into packing_items (trip_id, title, kind, created_by)
@@ -80,6 +83,7 @@ export async function addPackingItemsAction(tripId: string, titles: string[], ki
       }
     });
     publishTripChange(tripId, "prep");
+    if (added.length > 0) noticePrep(tripId, user.id, { items: added });
     return true;
   });
 }
@@ -164,6 +168,7 @@ export async function createNoteAction(tripId: string, body: string, scope: Note
       values (${tripId}, ${text}, ${when}, ${user.id})
     `;
     publishTripChange(tripId, "prep");
+    noticePrep(tripId, user.id, { notes: [text] });
     return true;
   });
 }

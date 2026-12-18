@@ -4,7 +4,7 @@ import { TripCard } from "@/components/trips/trip-card";
 import { CreateTripDialog } from "@/components/trips/create-trip-dialog";
 import { TripDial } from "@/components/trips/trip-dial";
 import { tripPhase } from "@/lib/utils/trip-countdown";
-import { InstallBanner } from "@/components/pwa/install-app";
+import { HomeBanners } from "@/components/pwa/home-banners";
 import { MapPin } from "lucide-react";
 import type { TripWithMembers } from "@/lib/types/database";
 
@@ -46,7 +46,7 @@ export default async function DashboardPage() {
         ) : null}
       </div>
 
-      <InstallBanner />
+      <HomeBanners />
 
       {trips.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

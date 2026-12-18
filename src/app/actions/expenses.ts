@@ -5,6 +5,7 @@ import { getSql } from "@/lib/server/db";
 import { assertUuid, isUuid, requireTripEditor, requireTripViewer } from "@/lib/server/authz";
 import { ActionFail, runAction } from "@/lib/server/action-result";
 import { publishTripChange } from "@/lib/server/events";
+import { noticePaid } from "@/lib/server/notify";
 import { listExpensesWithSplits } from "@/lib/server/queries";
 import type { ExpenseWithSplits } from "@/lib/types/database";
 
@@ -111,8 +112,10 @@ export async function settleSplitsAction(splitIds: string[]) {
     `;
     if (trips.length !== 1) throw new ActionFail("Danh sách không hợp lệ");
     const tripId = trips[0].trip_id;
-    await requireTripEditor(tripId);
+    const { user } = await requireTripEditor(tripId);
 
+    // Đọc trước khi đổi để biết khoản nào vừa được trả
+    await noticePaid(ids, user.id);
     await sql`update expense_splits set is_settled = true where id = any(${ids}::uuid[])`;
     publishTripChange(tripId, "expenses");
     return true;
